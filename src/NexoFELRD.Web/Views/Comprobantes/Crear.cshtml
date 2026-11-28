@@ -1,0 +1,192 @@
+@model NexoFELRD.Web.Models.ViewModels.ComprobanteEspecialCrearViewModel
+@using NexoFELRD.Web.Models
+@using NexoFELRD.Web.Services
+@using NexoFELRD.Web.Services.ComprobantesEspeciales
+@using System.Text.Json
+@{
+    var codigo = "E" + (int)Model.TipoComprobante;
+    var autogenerado = ReglasComprobantesEspeciales.EsAutogenerado(Model.TipoComprobante);
+    var esCompra = Model.TipoComprobante == TipoComprobante.Compras;
+    var esExterior = Model.TipoComprobante == TipoComprobante.PagosExterior;
+    ViewData["Title"] = codigo + " - " + ClasificadorComprobanteFiscal.ObtenerNombre(Model.TipoComprobante);
+    if (Model.Detalles.Count == 0) Model.Detalles.Add(new());
+}
+<div class="page-heading"><div><p class="eyebrow">FORMULARIO ESPECIALIZADO @codigo</p>
+    <h1>@ClasificadorComprobanteFiscal.ObtenerNombre(Model.TipoComprobante)</h1>
+    <p class="text-muted">Registro en pesos dominicanos (DOP). Los importes se validan y calculan en el servidor.</p>
+</div><a asp-action="Index" class="btn btn-outline-secondary">Volver a tipos</a></div>
+<div class="alert alert-warning">Documento interno de un prototipo académico. Sin XML, firma, envío ni aceptación ante DGII.
+    Las condiciones y soportes declarados por el operador no se verifican contra servicios externos.</div>
+<form asp-action="@codigo" method="post" id="form-especial">
+    <input asp-for="TokenOperacion" type="hidden" />
+    <input asp-for="TipoComprobante" type="hidden" />
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+    <div class="content-card mb-4"><h2 class="h4">Datos de la operación</h2>
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="FechaEmision" class="form-label">@(autogenerado ? "Fecha del pago / desembolso y emisión" : "Fecha de emisión")</label>
+                <input asp-for="FechaEmision" type="date" class="form-control" min="2025-01-01"
+                    max="@ReglasComprobantesEspeciales.Hoy.ToString("yyyy-MM-dd")" required /></div>
+            <div class="col-md-4"><label asp-for="TipoPago" class="form-label">Condición de pago</label>
+                <select asp-for="TipoPago" class="form-select">
+                    <option value="1">Contado</option>
+                    @if (!autogenerado)
+                    { <option value="2">Crédito</option> }
+                </select></div>
+            <div class="col-md-4" id="vencimiento-pago"><label asp-for="FechaLimitePago" class="form-label">Fecha límite de pago</label>
+                <input asp-for="FechaLimitePago" type="date" class="form-control" /></div>
+            @if (!autogenerado)
+            {
+                <div class="col-md-6"><label asp-for="TipoIngreso" class="form-label">Tipo de ingreso</label>
+                    <select asp-for="TipoIngreso" asp-items="Html.GetEnumSelectList<TipoIngresoDgii>()" class="form-select"></select></div>
+            }
+            @if (esCompra)
+            {
+                <div class="col-md-6"><label asp-for="IndicadorMontoGravado" class="form-label">Tratamiento de los costos</label>
+                    <select asp-for="IndicadorMontoGravado" class="form-select">
+                        <option value="0">ITBIS no incluido</option><option value="1">ITBIS incluido</option>
+                    </select></div>
+            }
+            <div class="col-12"><label asp-for="MotivoOperacion" class="form-label">Motivo y descripción de la operación</label>
+                <textarea asp-for="MotivoOperacion" class="form-control" maxlength="250" rows="2" required></textarea></div>
+        </div>
+    </div>
+    <div class="content-card mb-4"><partial name="@("_" + codigo)" model="Model" /></div>
+    <div class="content-card mb-4">
+        <h2 class="h4">Detalle de bienes y servicios</h2>
+        <p class="text-muted">@(autogenerado
+            ? "Selecciona un concepto del catálogo y registra su costo real; no se usa el precio de venta. E43 y E47 no alteran inventario."
+            : "Se usa el precio vigente del catálogo como base antes de impuestos; no se acepta un precio modificado desde el navegador.")</p>
+        @if (esCompra || esExterior)
+        { <p class="small text-muted">El concepto de retención se debe clasificar por línea. No se admiten porcentajes libres.
+            El cambio de tasas del 01/07/2026 se aplica según la fecha de emisión.</p> }
+        <div class="table-responsive"><table class="table align-middle">
+            <thead><tr><th>Producto / concepto</th><th>Cantidad</th><th>@(autogenerado ? "Costo unitario" : "Precio catálogo")</th>
+                @if (esCompra || esExterior) { <th>Concepto de retención</th> }
+                <th>Acción</th></tr></thead>
+            <tbody id="lineas-especiales">
+            @for (var i = 0; i < Model.Detalles.Count; i++)
+            {
+                <tr class="linea-especial">
+                    <td><select asp-for="Detalles[i].ProductoId" class="form-select producto" required>
+                        <option value="">Seleccione</option>
+                        @foreach (var p in Model.Productos)
+                        { <option value="@p.Id">@p.Codigo - @p.Nombre (@(p.IndicadorBienOServicio == TipoItemDgii.Bien ? "Bien" : "Servicio"))</option> }
+                    </select></td>
+                    <td><input asp-for="Detalles[i].Cantidad" type="number" class="form-control cantidad" min="0.01" max="999999.99" step="0.01" required /></td>
+                    <td>
+                    @if (autogenerado)
+                    { <input asp-for="Detalles[i].PrecioUnitario" type="number" class="form-control precio" min="0.0001" max="999999999.9999" step="0.0001" required /> }
+                    else
+                    { <input asp-for="Detalles[i].PrecioUnitario" type="number" class="form-control precio" readonly /> }
+                    </td>
+                    @if (esCompra || esExterior)
+                    {
+                        <td><select asp-for="Detalles[i].ConceptoRetencion" class="form-select retencion" required>
+                            <option value="">Seleccione</option>
+                            @if (esCompra)
+                            {
+                                <option value="1">Bien ordinario (sin ISR)</option>
+                                <option value="2">Servicio profesional (10% / 15%)</option>
+                                <option value="3">Servicio técnico (20% renta presunta × 10% / 15%)</option>
+                                <option value="4">Alquiler (10% / 15%)</option>
+                            }
+                            else
+                            {
+                                <option value="5">Servicio general gravado (27%; sin software, intereses ni convenios)</option>
+                                <option value="6">Licencia de software, publicidad en línea, uso/almacenamiento de datos (27% / 15%)</option>
+                            }
+                        </select></td>
+                    }
+                    <td><button class="btn btn-outline-danger quitar-linea" type="button">Quitar</button></td>
+                </tr>
+            }
+            </tbody></table></div>
+        <button type="button" class="btn btn-outline-primary" id="agregar-linea">Agregar línea</button>
+        <div class="row justify-content-end mt-4"><div class="col-md-6">
+            <div class="border rounded p-3" aria-live="polite" id="vista-previa-especial">
+                <p class="small text-muted">Estimación informativa. El servidor confirma los importes y las condiciones al guardar.</p>
+                <div class="d-flex justify-content-between"><span>Base</span><strong id="prev-base">RD$ 0.00</strong></div>
+                <div class="d-flex justify-content-between"><span>ITBIS</span><strong id="prev-itbis">RD$ 0.00</strong></div>
+                <div class="d-flex justify-content-between"><span>Total bruto</span><strong id="prev-total">RD$ 0.00</strong></div>
+                @if (esCompra || esExterior)
+                {
+                    <div class="d-flex justify-content-between"><span>ITBIS retenido</span><strong id="prev-ret-itbis">RD$ 0.00</strong></div>
+                    <div class="d-flex justify-content-between"><span>ISR retenido</span><strong id="prev-ret-isr">RD$ 0.00</strong></div>
+                    <hr /><div class="d-flex justify-content-between"><span>Neto a pagar</span><strong id="prev-neto">RD$ 0.00</strong></div>
+                }
+            </div>
+        </div></div>
+    </div>
+    <div class="alert alert-info">Al confirmar se consume una secuencia @codigo de un rango vigente.
+        Reenviar el mismo formulario conserva el documento y no duplica el movimiento.</div>
+    <button type="submit" class="btn btn-primary">Confirmar @codigo</button>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    (() => {
+        const tipo = @((int)Model.TipoComprobante);
+        const autogenerado = @Html.Raw(autogenerado ? "true" : "false");
+        const productos = @Html.Raw(JsonSerializer.Serialize(Model.Productos.Select(p => new {
+            id = p.Id, precio = p.Precio, tasa = p.TasaItbis })));
+        const tabla = document.getElementById('lineas-especiales');
+        const form = document.getElementById('form-especial');
+        const dinero = n => 'RD$ ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const redondear = n => Math.round((n + Number.EPSILON) * 100) / 100;
+        function recalcular() {
+            let base = 0, itbis = 0, ri = 0, rs = 0;
+            const nuevaTasa = document.getElementById('FechaEmision').value >= '2026-07-01';
+            tabla.querySelectorAll('tr').forEach(fila => {
+                const p = productos.find(p => p.id === Number(fila.querySelector('.producto').value));
+                if (!autogenerado) fila.querySelector('.precio').value = p ? p.precio : 0;
+                const cantidad = Number(fila.querySelector('.cantidad').value);
+                const precio = Number(fila.querySelector('.precio').value);
+                if (!p || !Number.isFinite(cantidad * precio) || cantidad <= 0 || precio < 0) return;
+                const tasa = tipo === 41 ? p.tasa : 0;
+                const importe = redondear(cantidad * precio);
+                const incluido = document.getElementById('IndicadorMontoGravado')?.value === '1';
+                const b = incluido && tasa ? redondear(importe / (1 + tasa / 100)) : importe;
+                const t = !tasa ? 0 : incluido ? redondear(importe - b) : redondear(b * tasa / 100);
+                const c = Number(fila.querySelector('.retencion')?.value);
+                let isr = 0;
+                if (tipo === 41) isr = c === 2 || c === 4 ? (nuevaTasa ? 15 : 10) : c === 3 ? (nuevaTasa ? 15 : 10) * 0.20 : 0;
+                if (tipo === 47) isr = c === 6 && nuevaTasa ? 15 : c === 5 || c === 6 ? 27 : 0;
+                base += b; itbis += t; ri += tipo === 41 ? t : 0; rs += redondear(b * isr / 100);
+            });
+            const valores = { base, itbis, total: base + itbis, 'ret-itbis': ri, 'ret-isr': rs, neto: base + itbis - ri - rs };
+            Object.entries(valores).forEach(([nombre, valor]) => {
+                const el = document.getElementById('prev-' + nombre); if (el) el.textContent = dinero(valor);
+            });
+            const credito = document.getElementById('TipoPago').value === '2';
+            document.getElementById('vencimiento-pago').hidden = !credito;
+            document.getElementById('FechaLimitePago').required = credito;
+        }
+        document.getElementById('agregar-linea').addEventListener('click', () => {
+            if (tabla.children.length >= 100) return;
+            const fila = tabla.firstElementChild.cloneNode(true);
+            fila.querySelectorAll('select').forEach(e => e.value = '');
+            fila.querySelectorAll('input').forEach(e => e.value = e.classList.contains('cantidad') ? '1' : '0');
+            tabla.appendChild(fila); reindexar(); recalcular();
+        });
+        function reindexar() {
+            tabla.querySelectorAll('tr').forEach((fila, i) => fila.querySelectorAll('[name]').forEach(e => {
+                e.name = e.name.replace(/Detalles\[\d+\]/, 'Detalles[' + i + ']');
+                e.removeAttribute('id');
+            }));
+            // Se vuelve a analizar la colección para conservar validación después de agregar/quitar.
+            if (window.jQuery?.validator?.unobtrusive) {
+                window.jQuery(form).removeData('validator').removeData('unobtrusiveValidation');
+                window.jQuery.validator.unobtrusive.parse(form);
+            }
+        }
+        tabla.addEventListener('click', e => {
+            if (e.target.classList.contains('quitar-linea') && tabla.children.length > 1) {
+                e.target.closest('tr').remove(); reindexar(); recalcular();
+            }
+        });
+        form.addEventListener('input', recalcular);
+        form.addEventListener('change', recalcular);
+        recalcular();
+    })();
+    </script>
+}

@@ -32,8 +32,12 @@ public class ReporteIndexViewModel
     public decimal MontoNoFacturableNeto { get; set; }
 
     public decimal ComprasYGastosNetos { get; set; }
+    public decimal ItbisRetenidoNeto { get; set; }
+    public decimal IsrRetenidoNeto { get; set; }
+    public decimal NetoPagarComprasYGastos { get; set; }
 
     public int CantidadDocumentos { get; set; }
+    public int CantidadDocumentosVenta { get; set; }
 
     public int CantidadAnulados { get; set; }
 
@@ -95,6 +99,8 @@ public class ReporteDocumentoViewModel
     public decimal Total { get; set; }
 
     public decimal MontoFirmado { get; set; }
+    public decimal ItbisRetenido { get; set; }
+    public decimal IsrRetenido { get; set; }
 }
 
 public class ReporteTipoComprobanteViewModel

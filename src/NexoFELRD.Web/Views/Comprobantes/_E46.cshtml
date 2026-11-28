@@ -1,0 +1,9 @@
+@model NexoFELRD.Web.Models.ViewModels.ComprobanteEspecialCrearViewModel
+<h2 class="h4">Comprador extranjero - exportación ordinaria de bienes</h2>
+<partial name="_DatosExtranjero" model="Model" />
+<div class="mt-3"><label asp-for="ReferenciaSoporte" class="form-label">Referencia de la operación o soporte de exportación</label>
+    <input asp-for="ReferenciaSoporte" class="form-control" maxlength="80" required /></div>
+<div class="form-check mt-3"><input asp-for="ConfirmarExportacionBienes" class="form-check-input" />
+    <label asp-for="ConfirmarExportacionBienes" class="form-check-label">Declaro que son bienes vendidos para exportación fuera del territorio nacional, no servicios ni ventas locales de zonas francas.</label></div>
+<p class="small text-muted mt-3">Se aplica tasa cero de ITBIS, distinta de una exención, y salida de los bienes.
+    No se tramitan documentos aduanales ni divisas: los importes se registran en DOP.</p>

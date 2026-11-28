@@ -71,6 +71,8 @@ public class HomeController : Controller
                     producto.Existencia <=
                         LimiteBajoInventario);
 
+        var tiposVenta = Enum.GetValues<TipoComprobante>()
+            .Where(ClasificadorComprobanteFiscal.EsDocumentoBaseVenta).ToArray();
         var resumenHoy = await _context.Facturas
             .AsNoTracking()
             .ConEfectoFiscal()
@@ -78,16 +80,11 @@ public class HomeController : Controller
                 factura.FechaEmision >= hoyDominicana &&
                 factura.FechaEmision < inicioManana &&
                 (
-                    factura.TipoComprobante ==
-                        TipoComprobante.CreditoFiscal ||
-                    factura.TipoComprobante ==
-                        TipoComprobante.Consumo ||
-                    factura.TipoComprobante ==
-                        TipoComprobante.Gubernamental ||
-                    factura.TipoComprobante ==
-                        TipoComprobante.NotaDebito ||
-                    factura.TipoComprobante ==
-                        TipoComprobante.NotaCredito
+                    tiposVenta.Contains(factura.TipoComprobante) ||
+                    ((factura.TipoComprobante == TipoComprobante.NotaDebito ||
+                      factura.TipoComprobante == TipoComprobante.NotaCredito) &&
+                     (factura.FacturaAfectada == null ||
+                      tiposVenta.Contains(factura.FacturaAfectada.TipoComprobante)))
                 ))
             .GroupBy(factura => 1)
             .Select(grupo => new
@@ -99,12 +96,7 @@ public class HomeController : Controller
                         : factura.Total),
 
                 CantidadFacturas = grupo.Count(factura =>
-                    factura.TipoComprobante ==
-                        TipoComprobante.CreditoFiscal ||
-                    factura.TipoComprobante ==
-                        TipoComprobante.Consumo ||
-                    factura.TipoComprobante ==
-                        TipoComprobante.Gubernamental),
+                    tiposVenta.Contains(factura.TipoComprobante)),
 
                 CantidadNotasDebito = grupo.Count(factura =>
                     factura.TipoComprobante ==

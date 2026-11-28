@@ -21,10 +21,9 @@
         </p>
     </div>
 
-    <a class="btn btn-primary"
-       asp-action="Crear">
-        Nueva factura
-    </a>
+    <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-primary" asp-controller="Comprobantes" asp-action="Index">Nuevo comprobante</a>
+    </div>
 
 </div>
 
@@ -87,8 +86,8 @@
             </p>
 
             <a class="btn btn-primary"
-               asp-action="Crear">
-                Registrar factura
+               asp-controller="Comprobantes" asp-action="Index">
+                Registrar comprobante
             </a>
 
         </div>
@@ -103,7 +102,7 @@
                     <tr>
                         <th>Número</th>
                         <th>Fecha</th>
-                        <th>Comprador</th>
+                        <th>Comprador / contraparte</th>
                         <th>Comprobante</th>
                         <th class="text-end">Subtotal</th>
                         <th class="text-end">ITBIS</th>

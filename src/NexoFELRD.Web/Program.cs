@@ -4,6 +4,7 @@ using NexoFELRD.Web.Data;
 using NexoFELRD.Web.Filters;
 using NexoFELRD.Web.Services;
 using NexoFELRD.Web.Services.Documentos;
+using NexoFELRD.Web.Services.ComprobantesEspeciales;
 
 // Proyecto académico: revisar elegibilidad antes de un uso comercial.
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
@@ -42,6 +43,12 @@ builder.Services.AddScoped<EmisionIdempotenteFilter>();
 builder.Services.Configure<DocumentoPdfOpciones>(
     builder.Configuration.GetSection(DocumentoPdfOpciones.Seccion));
 builder.Services.AddScoped<ServicioComprobantePdf>();
+builder.Services.AddScoped<IReglaComprobanteEspecial, ReglaComprasE41>();
+builder.Services.AddScoped<IReglaComprobanteEspecial, ReglaGastosMenoresE43>();
+builder.Services.AddScoped<IReglaComprobanteEspecial, ReglaRegimenesEspecialesE44>();
+builder.Services.AddScoped<IReglaComprobanteEspecial, ReglaExportacionesE46>();
+builder.Services.AddScoped<IReglaComprobanteEspecial, ReglaPagosExteriorE47>();
+builder.Services.AddScoped<ServicioEmisionEspecial>();
 
 var app = builder.Build();
 

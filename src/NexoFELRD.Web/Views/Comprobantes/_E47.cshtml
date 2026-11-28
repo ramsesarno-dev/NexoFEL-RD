@@ -1,0 +1,11 @@
+@model NexoFELRD.Web.Models.ViewModels.ComprobanteEspecialCrearViewModel
+<h2 class="h4">Beneficiario no residente</h2>
+<partial name="_DatosExtranjero" model="Model" />
+<div class="form-check mt-3"><input asp-for="ConfirmarNoResidente" class="form-check-input" />
+    <label asp-for="ConfirmarNoResidente" class="form-check-label">Confirmo que el beneficiario no es residente fiscal dominicano.</label></div>
+<div class="form-check mt-2"><input asp-for="ConfirmarRentaFuenteDominicana" class="form-check-input" />
+    <label asp-for="ConfirmarRentaFuenteDominicana" class="form-check-label">Confirmo que el pago corresponde a una renta gravada de fuente dominicana sujeta a ISR.</label></div>
+<div class="form-check mt-2"><input asp-for="ConfirmarSinConvenio" class="form-check-input" />
+    <label asp-for="ConfirmarSinConvenio" class="form-check-label">Confirmo que no aplican convenios, intereses ni exenciones especiales y que el pago corresponde al concepto seleccionado.</label></div>
+<p class="small text-muted mt-3">El flujo no comprende importaciones de mercancías ni determina la residencia fiscal.
+    El bruto se conserva; la retención y el neto a pagar se muestran por separado. Sin movimientos de inventario.</p>

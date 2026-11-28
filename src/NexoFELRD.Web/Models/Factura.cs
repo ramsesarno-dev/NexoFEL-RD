@@ -121,6 +121,8 @@ public class Factura
 
     public decimal Total { get; set; }
 
+    public DatosComprobanteEspecial? DatosEspeciales { get; set; }
+
     public ICollection<FacturaDetalle> Detalles { get; set; }
         = new List<FacturaDetalle>();
 

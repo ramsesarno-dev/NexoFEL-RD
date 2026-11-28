@@ -67,4 +67,9 @@ public class FacturaDetalle
     public decimal Itbis { get; set; }
 
     public decimal Subtotal { get; set; }
+
+    public ConceptoRetencionEspecial? ConceptoRetencion { get; set; }
+    public decimal TasaIsrRetencion { get; set; }
+    public decimal MontoIsrRetenido { get; set; }
+    public decimal MontoItbisRetenido { get; set; }
 }

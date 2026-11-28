@@ -48,6 +48,16 @@
     </div>
 </div>
 
+<div class="d-flex gap-2 flex-wrap mb-2">
+    <a class="btn btn-outline-primary" asp-action="Excel"
+       asp-route-desde="@Model.Desde.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta.ToString("yyyy-MM-dd")"
+       asp-route-tipoSeleccionado="@((int?)Model.TipoSeleccionado)" asp-route-incluirAnuladas="@Model.IncluirAnuladas">Descargar Excel</a>
+    <a class="btn btn-outline-primary" asp-action="Pdf"
+       asp-route-desde="@Model.Desde.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta.ToString("yyyy-MM-dd")"
+       asp-route-tipoSeleccionado="@((int?)Model.TipoSeleccionado)" asp-route-incluirAnuladas="@Model.IncluirAnuladas">Descargar PDF</a>
+</div>
+<p class="text-muted small">Las descargas usan los filtros ya aplicados y contienen todos los resultados, no solo los primeros 200 de la pantalla.
+    Máximo 5000 documentos por descarga; para períodos mayores, reduce las fechas o elige un tipo.</p>
 <div class="report-filter-card">
     <form method="get"
           asp-action="Index"
@@ -137,10 +147,10 @@
 
             <div class="report-net-details">
                 <div>
-                    <span>Documentos del cálculo</span>
+                    <span>Documentos de ventas del cálculo</span>
 
                     <strong>
-                        @Model.CantidadDocumentos
+                        @Model.CantidadDocumentosVenta
                     </strong>
                 </div>
 
@@ -246,12 +256,31 @@
     </div>
 
     <div>
-        <span>Compras y gastos</span>
+        <span>Compras y gastos (bruto ajustado)</span>
         <strong>
             @($"RD$ {Model.ComprasYGastosNetos:N2}")
         </strong>
     </div>
 </div>
+
+@if (Model.ResumenPorTipo.Any(x => x.Categoria != "Ventas"))
+{
+    <section class="content-card mb-4" id="resumen-retenciones">
+        <p class="eyebrow">COMPRAS, GASTOS Y PAGOS AL EXTERIOR</p>
+        <h2 class="h5">Retenciones y neto del período</h2>
+        <p class="small text-muted">Importes ajustados por las notas del período. El neto no acredita pagos realizados ni sustituye los reportes tributarios.</p>
+        <div class="row g-3">
+            <div class="col-md-3"><span class="text-muted d-block">Bruto ajustado</span>
+                <strong data-monto="bruto">RD$ @Model.ComprasYGastosNetos.ToString("N2")</strong></div>
+            <div class="col-md-3"><span class="text-muted d-block">ITBIS retenido ajustado</span>
+                <strong data-monto="ret-itbis">RD$ @Model.ItbisRetenidoNeto.ToString("N2")</strong></div>
+            <div class="col-md-3"><span class="text-muted d-block">ISR retenido ajustado</span>
+                <strong data-monto="ret-isr">RD$ @Model.IsrRetenidoNeto.ToString("N2")</strong></div>
+            <div class="col-md-3"><span class="text-muted d-block">Neto a pagar / ajustar</span>
+                <strong data-monto="neto">RD$ @Model.NetoPagarComprasYGastos.ToString("N2")</strong></div>
+        </div>
+    </section>
+}
 
 @if (Model.CantidadRevertidos > 0)
 {
@@ -533,7 +562,7 @@
     {
         <div class="alert alert-warning
                             rounded-0 border-start-0 border-end-0">
-            Se muestran los primeros 200 documentos.
+            Se muestran los primeros 200 documentos. Excel y PDF incluyen todos los resultados hasta 5000 documentos por descarga.
             Utiliza los filtros para reducir los resultados.
         </div>
     }
@@ -555,7 +584,7 @@
                         <th>Documento</th>
                         <th>Fecha</th>
                         <th>Comprobante</th>
-                        <th>Comprador</th>
+                        <th>Contraparte</th>
                         <th class="text-end">Subtotal</th>
                         <th class="text-end">ITBIS</th>
                         <th class="text-end">Total</th>

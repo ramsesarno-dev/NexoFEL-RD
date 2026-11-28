@@ -1,0 +1,17 @@
+@model NexoFELRD.Web.Models.ViewModels.ComprobanteEspecialCrearViewModel
+<h2 class="h4">Proveedor no registrado</h2>
+<div class="row g-3">
+    <div class="col-md-6"><label asp-for="NombreContraparte" class="form-label">Nombre o razón social</label>
+        <input asp-for="NombreContraparte" class="form-control" maxlength="150" required /></div>
+    <div class="col-md-6"><label asp-for="IdentificacionFiscal" class="form-label">RNC o cédula del proveedor</label>
+        <input asp-for="IdentificacionFiscal" class="form-control" maxlength="20" required /></div>
+    <div class="col-md-6"><label asp-for="Direccion" class="form-label">Dirección</label>
+        <input asp-for="Direccion" class="form-control" maxlength="100" /></div>
+    <div class="col-md-6"><label asp-for="Correo" class="form-label">Correo</label>
+        <input asp-for="Correo" class="form-control" maxlength="80" type="email" /></div>
+</div>
+<div class="form-check mt-3"><input asp-for="ConfirmarProveedorNoRegistrado" class="form-check-input" />
+    <label asp-for="ConfirmarProveedorNoRegistrado" class="form-check-label">Declaro que verifiqué que el proveedor no está registrado como contribuyente. El sistema no consulta el padrón.</label></div>
+<div class="form-check mt-2"><input asp-for="ConfirmarEmisorJuridico" class="form-check-input" />
+    <label asp-for="ConfirmarEmisorJuridico" class="form-check-label">El emisor es una persona jurídica privada, la compra se pagó en la fecha de emisión y la operación es ordinaria, sin compras estatales, bienes sujetos a registro, convenios ni regímenes especiales.</label></div>
+<p class="small text-muted mt-3">Se retiene el 100% del ITBIS calculado. El ISR depende del concepto, la base y la fecha. Los bienes ingresan al inventario; los servicios no.</p>

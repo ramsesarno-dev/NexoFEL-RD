@@ -1,0 +1,12 @@
+@model NexoFELRD.Web.Models.ViewModels.ComprobanteEspecialCrearViewModel
+<h2 class="h4">Gasto realizado por el personal</h2>
+<div class="row g-3">
+    <div class="col-md-6"><label asp-for="ResponsableGasto" class="form-label">Nombre del empleado o responsable</label>
+        <input asp-for="ResponsableGasto" class="form-control" maxlength="150" required /></div>
+    <div class="col-md-6"><label asp-for="ReferenciaSoporte" class="form-label">Referencia del soporte (opcional)</label>
+        <input asp-for="ReferenciaSoporte" class="form-control" maxlength="80" /></div>
+</div>
+<div class="form-check mt-3"><input asp-for="ConfirmarGastoLaboral" class="form-check-input" />
+    <label asp-for="ConfirmarGastoLaboral" class="form-check-label">Confirmo que el desembolso lo realizó personal de la empresa en ocasión del trabajo.</label></div>
+<p class="small text-muted mt-3">Registra el importe efectivamente gastado. No se separa ITBIS ni se genera crédito de ITBIS.
+    El documento no crea existencias aunque se utilice un concepto del catálogo clasificado como bien.</p>

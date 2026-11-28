@@ -43,6 +43,28 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
         ConfigurarMovimientoInventario(builder);
         ConfigurarFormaPago(builder);
         ConfigurarRangoComprobanteElectronico(builder);
+        ConfigurarComprobantesEspeciales(builder);
+    }
+
+    private static void ConfigurarComprobantesEspeciales(ModelBuilder builder)
+    {
+        builder.Entity<DatosComprobanteEspecial>(entity =>
+        {
+            entity.HasKey(x => x.FacturaId);
+            entity.Property(x => x.TotalItbisRetenido).HasPrecision(18, 2);
+            entity.Property(x => x.TotalIsrRetenido).HasPrecision(18, 2);
+            entity.Property(x => x.MontoNetoPagar).HasPrecision(18, 2);
+            entity.HasOne(x => x.Factura).WithOne(x => x.DatosEspeciales)
+                .HasForeignKey<DatosComprobanteEspecial>(x => x.FacturaId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Factura>().Navigation(x => x.DatosEspeciales).AutoInclude();
+        builder.Entity<FacturaDetalle>(entity =>
+        {
+            entity.Property(x => x.TasaIsrRetencion).HasPrecision(5, 2);
+            entity.Property(x => x.MontoIsrRetenido).HasPrecision(18, 2);
+            entity.Property(x => x.MontoItbisRetenido).HasPrecision(18, 2);
+        });
     }
 
     private static void ConfigurarRoles(ModelBuilder builder)

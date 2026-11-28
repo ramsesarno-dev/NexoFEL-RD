@@ -1,0 +1,16 @@
+@model NexoFELRD.Web.Models.ViewModels.ComprobanteEspecialCrearViewModel
+<h2 class="h4">Comprador y soporte del régimen especial</h2>
+<div class="row g-3">
+    <div class="col-12"><label asp-for="ClienteId" class="form-label">Comprador identificado</label>
+        <select asp-for="ClienteId" asp-items="Model.Clientes" class="form-select" required><option value="">Seleccione un cliente</option></select></div>
+    <div class="col-md-6"><label asp-for="FundamentoFiscal" class="form-label">Ley, convenio o fundamento de la exención</label>
+        <input asp-for="FundamentoFiscal" class="form-control" maxlength="150" required /></div>
+    <div class="col-md-6"><label asp-for="ReferenciaSoporte" class="form-label">Referencia del soporte o autorización</label>
+        <input asp-for="ReferenciaSoporte" class="form-control" maxlength="80" required /></div>
+    <div class="col-md-6"><label asp-for="FechaVencimientoSoporte" class="form-label">Vigencia hasta</label>
+        <input asp-for="FechaVencimientoSoporte" type="date" class="form-control" required /></div>
+</div>
+<div class="form-check mt-3"><input asp-for="ConfirmarRegimenEspecial" class="form-check-input" />
+    <label asp-for="ConfirmarRegimenEspecial" class="form-check-label">Declaro que el comprador está acogido al régimen y que el soporte cubre todos los bienes o servicios de esta operación.</label></div>
+<p class="small text-muted mt-3">El soporte y su vigencia son un control documental local, no una aprobación de DGII.
+    Las líneas se registran exentas para esta operación, sin cambiar la tasa del catálogo.</p>

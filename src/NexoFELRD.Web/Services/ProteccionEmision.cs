@@ -14,6 +14,8 @@ public sealed class ProteccionEmision(IDataProtectionProvider provider)
     public const string Credito = "NotaCredito";
     public const string Debito = "NotaDebito";
 
+    public static string FlujoEspecial(TipoComprobante tipo) => "Especial:E" + (int)tipo;
+
     private Guid? _clave;
     private string? _huella;
 
@@ -71,6 +73,27 @@ public sealed class ProteccionEmision(IDataProtectionProvider provider)
             ? Calcular(new { Datos = datos, modelo.ConfirmarDestinatarioGubernamental })
             : Calcular(datos);
     }
+
+    public static string Huella(ComprobanteEspecialCrearViewModel m) => Calcular(new
+    {
+        m.TipoComprobante, Fecha = m.FechaEmision.Date, m.ClienteId,
+        Nombre = m.NombreContraparte?.Trim(), Identificacion = m.IdentificacionFiscal?.Trim(),
+        Extranjero = m.IdentificadorExtranjero?.Trim(), Pais = m.PaisCodigo?.Trim().ToUpperInvariant(),
+        Direccion = m.Direccion?.Trim(), Correo = m.Correo?.Trim(), m.TipoPago,
+        Vencimiento = m.FechaLimitePago?.Date, m.TipoIngreso, m.IndicadorMontoGravado,
+        Motivo = m.MotivoOperacion?.Trim(), Responsable = m.ResponsableGasto?.Trim(),
+        Fundamento = m.FundamentoFiscal?.Trim(), Referencia = m.ReferenciaSoporte?.Trim(),
+        VencimientoSoporte = m.FechaVencimientoSoporte?.Date,
+        m.ConfirmarProveedorNoRegistrado, m.ConfirmarEmisorJuridico, m.ConfirmarGastoLaboral,
+        m.ConfirmarRegimenEspecial, m.ConfirmarExportacionBienes, m.ConfirmarNoResidente,
+        m.ConfirmarRentaFuenteDominicana, m.ConfirmarSinConvenio,
+        Detalles = (m.Detalles ?? []).Select(x => new
+        {
+            x.ProductoId, Cantidad = Numero(x.Cantidad),
+            Precio = ComprobantesEspeciales.ReglasComprobantesEspeciales.EsAutogenerado(m.TipoComprobante)
+                ? Numero(x.PrecioUnitario) : null, x.ConceptoRetencion
+        }).ToArray()
+    });
 
     public static string Huella(NotaCreditoCrearViewModel modelo) => Calcular(new
     {

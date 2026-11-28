@@ -7,6 +7,37 @@ La solución incluye dos proyectos. Las pruebas no envían documentos a DGII ni 
 | `NexoFELRD.UnitTests` | Clasificación fiscal, idempotencia, PDF real, paginación, datos históricos y configuración del QR. No necesita SQL Server. |
 | `NexoFELRD.IntegrationTests` | Solicitudes HTTP a la aplicación, login real de Identity, antifalsificación, permisos, migraciones, transacciones, inventario, secuencias, reportes y descargas PDF con SQL Server. |
 
+## Verificación funcional con un solo comando en Windows
+
+Desde la carpeta de la solución, con el SQL Server local ya disponible:
+
+```powershell
+powershell -NoProfile -File .\tests\Verificar-Funcionalidad.ps1 -ServidorSql ".\SQLEXPRESS"
+```
+
+Cambie el nombre de instancia si usa otra. Se utiliza autenticación integrada. Si ya definió
+`NEXOFEL_TEST_SQL_CONNECTION`, se respeta esa conexión de pruebas; debe ser local y apuntar a
+`master`, nunca a la base de desarrollo. El usuario de SQL necesita poder crear y eliminar sus bases de prueba.
+El script restaura paquetes, compila Release y ejecuta los dos proyectos completos. Se detiene si falla
+un comando o si el TRX indica pruebas omitidas; no presenta una ejecución parcial como correcta.
+No abre la aplicación ni requiere registrar a mano cada operación. No realiza respaldo/restauración ni una instalación en otro equipo.
+
+### Cobertura adicional del cierre funcional
+
+- Reportes Excel auténticos con seis hojas y PDF paginado: filtros, períodos vacíos, cabeceras privadas,
+  tipos/fechas inválidos, separación de ventas y compras, notas y retenciones.
+- Más de 200 documentos sin truncar la descarga; rechazo explícito de más de 5000, sin entregar un archivo parcial.
+- Importes y fechas numéricos en Excel, e-NCF como texto y protección frente a fórmulas introducidas en nombres.
+- Selector único de los ocho comprobantes base, rutas especializadas intactas y notas ligadas al original.
+- Países en español, conceptos legibles y distinción entre exención y flujos sin ITBIS.
+- Cinco operaciones como las de las capturas: inventario 22→23→23→22→21→21; bruto de compras/gastos/exterior 268,
+  retención ITBIS 18, ISR 27 y neto 223. Créditos posteriores de E47 compensan sus retenciones sin mover bienes.
+- Clientes con ambos roles; alta/edición de bienes y servicios; existencias protegidas al editar;
+  entradas, salidas y ajustes manuales auditados, incluidos rechazos que no alteran el saldo.
+
+Las pruebas HTTP emplean el servidor real de ASP.NET Core mediante TestServer y SQL Server real,
+no un motor en memoria. Eso no equivale por sí solo a ejecutar JavaScript en un navegador.
+
 ## 1. Seguridad de los datos
 
 - Integración lee exclusivamente `NEXOFEL_TEST_SQL_CONNECTION`; no utiliza la conexión de `appsettings` como alternativa.
@@ -67,8 +98,15 @@ No ejecute `Add-Migration`, `Update-Database`, `EnsureDeleted` ni scripts manual
 - E45 con comprador identificado, declaración gubernamental obligatoria y rechazo de identificación inválida, cliente inexistente o inactivo.
 - Secuencias E45 independientes, impuestos incluidos/no incluidos, servicios sin salida de bienes, PDF histórico y notas E33/E34 sobre E45.
 - Dashboard en fecha comercial dominicana, reportes y filtro por E45; reenvíos secuenciales/simultáneos y rechazo de declaración alterada.
-- Los tipos pendientes no pueden activarse mediante un POST manipulado. La huella de E31/E32 conserva compatibilidad con la versión anterior.
+- E41/E43/E44/E46/E47 no se activan mediante un POST al formulario genérico: cada uno usa su ruta y reglas independientes. La huella de E31/E32 conserva compatibilidad con la versión anterior.
 - Devoluciones sucesivas sobre dos unidades E31/E32/E45 conservan base, ITBIS y total original, sin crear un centavo por redondeo independiente.
+- Formularios E41/E43/E44/E46/E47, condiciones obligatorias, costos frente a precios de venta y rechazo de datos incompatibles.
+- E41 con retención completa de ITBIS, ISR por concepto/fecha y entrada de bienes; E43 y E47 sin movimientos ficticios.
+- E44 exento frente a E46 a tasa cero, comprador extranjero, exclusión de servicios y preservación del catálogo.
+- Créditos sobre los cinco tipos, salida de devolución al proveedor, control de existencia y distribución de retenciones por centavos.
+- Permisos, CSRF, tokens entre usuarios/tipos, cambio de ruta, reenvíos simultáneos y transacciones fallidas sin consumo parcial.
+- Dashboard sin compras/gastos ni sus créditos dentro de ventas, resumen de retenciones y PDF históricos de los cinco tipos.
+- Migración del esquema anterior con una venta conservada. Esa prueba utiliza exclusivamente su base aleatoria de QA.
 
 El proceso de integración configura el sondeo de archivos documentado por .NET para evitar agotar instancias inotify al crear numerosos hosts aislados en Linux. Esto afecta únicamente al hospedador de pruebas, no cambia los permisos del sistema ni la configuración de la aplicación normal y no excluye casos.
 
@@ -109,7 +147,7 @@ Los fallos de conexión, autenticación o infraestructura también hacen fallar 
 - No son pruebas de navegador: no ejecutan JavaScript, no comprueban el aspecto visual ni generan capturas. Para eso se puede añadir posteriormente una batería pequeña de Playwright.
 - No evalúan certificación, firma o comunicación con DGII.
 - Los usuarios, contraseñas y productos del entorno de pruebas son simulados y solo se crean en sus bases temporales.
-- La batería se corresponde con los flujos actualmente implementados, no con todos los comprobantes declarados en el enum.
+- La batería cubre los escenarios implementados, no todos los supuestos legales posibles de los diez códigos. Consulte `docs/COMPROBANTES_ESPECIALES.md`.
 - El alojamiento de tests sigue utilizando `public partial class Program { }`. La corrección posterior sí modifica la emisión y agrega la migración `20261121212033_ProtegerEmisionIdempotente`; consulte `docs/INSTALAR_IDEMPOTENCIA.md` antes de actualizar su base de desarrollo.
 - Los dos hosts del test son instancias independientes dentro de un proceso de pruebas; no equivalen a una prueba de carga distribuida en producción.
 

@@ -285,6 +285,60 @@ namespace NexoFELRD.Web.Migrations
                     b.ToTable("Clientes");
                 });
 
+            modelBuilder.Entity("NexoFELRD.Web.Models.DatosComprobanteEspecial", b =>
+                {
+                    b.Property<int>("FacturaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DeclaracionOperador")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("FechaVencimientoSoporte")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FundamentoFiscal")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("MontoNetoPagar")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MotivoOperacion")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("PaisCodigo")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("ReferenciaSoporte")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("RegistradoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResponsableGasto")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("TotalIsrRetenido")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalItbisRetenido")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("FacturaId");
+
+                    b.ToTable("DatosComprobanteEspecial");
+                });
+
             modelBuilder.Entity("NexoFELRD.Web.Models.Factura", b =>
                 {
                     b.Property<int>("Id")
@@ -485,6 +539,9 @@ namespace NexoFELRD.Web.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<int?>("ConceptoRetencion")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Descuento")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -502,6 +559,14 @@ namespace NexoFELRD.Web.Migrations
                         .HasColumnType("tinyint");
 
                     b.Property<decimal>("Itbis")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("MontoIsrRetenido")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("MontoItbisRetenido")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -527,6 +592,10 @@ namespace NexoFELRD.Web.Migrations
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TasaIsrRetencion")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<decimal>("TasaItbis")
                         .HasPrecision(5, 2)
@@ -825,6 +894,17 @@ namespace NexoFELRD.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NexoFELRD.Web.Models.DatosComprobanteEspecial", b =>
+                {
+                    b.HasOne("NexoFELRD.Web.Models.Factura", "Factura")
+                        .WithOne("DatosEspeciales")
+                        .HasForeignKey("NexoFELRD.Web.Models.DatosComprobanteEspecial", "FacturaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Factura");
+                });
+
             modelBuilder.Entity("NexoFELRD.Web.Models.Factura", b =>
                 {
                     b.HasOne("NexoFELRD.Web.Models.Cliente", "Cliente")
@@ -926,6 +1006,8 @@ namespace NexoFELRD.Web.Migrations
 
             modelBuilder.Entity("NexoFELRD.Web.Models.Factura", b =>
                 {
+                    b.Navigation("DatosEspeciales");
+
                     b.Navigation("Detalles");
 
                     b.Navigation("DocumentosRelacionados");
