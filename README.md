@@ -10,6 +10,11 @@ E45 exige comprador identificado y declaración gubernamental. Los nuevos tipos 
 
 El proyecto no incorpora firma, envío ni aceptación de documentos ante DGII. El QR interno no es un mecanismo de validación oficial.
 
+La ampliación funcional incluye DOP/USD/EUR con tasa manual histórica y conversión a DOP en PDF/reportes,
+E41/E47 a crédito con abonos y retenciones practicadas, reembolsos E43 y revisión documental interna sin API.
+Los límites, moneda de los precios, conservación de los datos anteriores y casos particulares se detallan en
+`docs/MONEDAS_PAGOS_REVISION.md`. Una tasa manual o aprobación interna no implica validación oficial.
+
 ## Tecnologías
 
 - .NET 8 LTS

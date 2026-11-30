@@ -2,6 +2,19 @@
 @using NexoFELRD.Web.Models
 @using NexoFELRD.Web.Services.ComprobantesEspeciales
 
+@if (Model.Moneda != "DOP")
+{
+    <div class="content-card mb-3" id="moneda-historica"><h2 class="h4">Moneda original y conversión a DOP</h2>
+        <p>Moneda original: <strong>@Model.Moneda</strong>. Tasa manual: <strong>1 @Model.Moneda = @Model.TasaCambioDop.ToString("0.######") DOP</strong>.</p>
+        <p>Total original: <strong>@Model.Moneda @Model.TotalMoneda?.ToString("N2")</strong>. Equivalente fiscal: <strong>DOP @Model.Total.ToString("N2")</strong>.</p>
+        <p class="small text-muted mb-0">El detalle y los totales fiscales están expresados en DOP. Tasa histórica introducida por el usuario, no verificada oficialmente. La conversión se redondea por línea/componente.</p>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.RevisionFiscalHistorica))
+{ <div class="alert alert-info">@Model.RevisionFiscalHistorica</div> }
+@if (NexoFELRD.Web.Services.ServicioPagosComprobante.Admite(Model))
+{ <p><a asp-controller="Pagos" asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-primary">Pagos / reembolso y saldo del comprobante</a></p> }
+
 @{
     var tituloDetalle = Model.TipoComprobante switch
     {

@@ -27,19 +27,24 @@ public sealed class ServicioComprobantePdf(IOptions<DocumentoPdfOpciones> opcion
         ValidarEmisor(emisor);
         var url = ConsultaInternaComprobante.CrearUrl(emisor.UrlBaseConsulta, factura.Id);
         var qr = url is null ? null : ConsultaInternaComprobante.CrearImagen(url);
+        var monedaExtranjera = factura.Moneda != "DOP";
 
         return Document.Create(documento => documento.Page(pagina =>
         {
             pagina.Size(PageSizes.A4);
-            pagina.Margin(34);
-            pagina.DefaultTextStyle(x => x.FontFamily("Lato").FontSize(9).FontColor(Tinta));
+            pagina.Margin(monedaExtranjera ? 28 : 34);
+            pagina.DefaultTextStyle(x => x.FontFamily("Lato").FontSize(monedaExtranjera ? 8.5f : 9).FontColor(Tinta));
 
             pagina.Header().Element(c => Encabezado(c, factura, emisor));
-            pagina.Content().PaddingTop(factura.DatosEspeciales is null ? 16 : 12).Column(columna =>
+            pagina.Content().PaddingTop(monedaExtranjera ? 8 : factura.DatosEspeciales is null ? 16 : 12).Column(columna =>
             {
-                columna.Spacing(factura.DatosEspeciales is null ? 14 : 12);
+                columna.Spacing(monedaExtranjera ? 4 : factura.DatosEspeciales is null ? 14 : 12);
                 columna.Item().Element(c => DatosOperacion(c, factura));
+                if (factura.Moneda != "DOP")
+                    columna.Item().ShowEntire().Element(c => MonedaOriginal(c, factura));
                 columna.Item().ShowEntire().Element(c => Comprador(c, factura));
+                if (!string.IsNullOrWhiteSpace(factura.RevisionFiscalHistorica))
+                    columna.Item().Background(Fondo).Padding(8).Text(factura.RevisionFiscalHistorica).FontSize(7);
                 if (factura.DatosEspeciales is not null)
                     columna.Item().ShowEntire().Element(c => DatosEspecializados(c, factura));
 
@@ -48,10 +53,10 @@ public sealed class ServicioComprobantePdf(IOptions<DocumentoPdfOpciones> opcion
 
                 columna.Item().Element(c => Lineas(c, factura));
                 columna.Item().ShowEntire().Element(c => Totales(c, factura));
-                columna.Item().ShowEntire().Element(c => Consulta(c, url, qr));
+                columna.Item().ShowEntire().Element(c => Consulta(c, url, qr, monedaExtranjera));
             });
 
-            pagina.Footer().PaddingTop(14).BorderTop(1).BorderColor(Borde).PaddingTop(7)
+            pagina.Footer().PaddingTop(monedaExtranjera ? 8 : 14).BorderTop(1).BorderColor(Borde).PaddingTop(7)
                 .Row(fila =>
                 {
                     fila.RelativeItem().Text("Representación interna. No acredita firma ni aceptación de DGII.")
@@ -94,6 +99,21 @@ public sealed class ServicioComprobantePdf(IOptions<DocumentoPdfOpciones> opcion
             _ => "factura"
         };
         return $"{prefijo}-{seguro}.pdf";
+    }
+
+    private static void MonedaOriginal(IContainer c, Factura f)
+    {
+        c.Background(Fondo).Padding(10).Column(col =>
+        {
+            col.Spacing(3);
+            col.Item().Text("MONEDA ORIGINAL Y CONVERSIÓN A DOP").Bold().FontSize(9).FontColor(Azul);
+            col.Item().Text($"Moneda original: {f.Moneda} | Tasa manual: 1 {f.Moneda} = {f.TasaCambioDop.ToString("0.######", Cultura)} DOP");
+            col.Item().Text($"Subtotal: {f.Moneda} {f.SubtotalMoneda:N2} | ITBIS: {f.Moneda} {f.ItbisMoneda:N2} | Total original: {f.Moneda} {f.TotalMoneda:N2}");
+            col.Item().Text($"Equivalente fiscal: DOP {f.Total:N2}. Detalle y totales siguientes expresados en DOP.").Bold();
+            var ajuste = f.Total - decimal.Round((f.TotalMoneda ?? 0) * f.TasaCambioDop, 2, MidpointRounding.AwayFromZero);
+            if (ajuste != 0) col.Item().Text($"Diferencia por redondeo de líneas/componentes: DOP {ajuste:N2}.").FontSize(7);
+            col.Item().Text("Tasa introducida por el usuario, no consultada ni validada oficialmente. Se conserva históricamente.").FontSize(7).FontColor(Gris);
+        });
     }
 
     private static void Encabezado(IContainer contenedor, Factura f, DocumentoPdfOpciones emisor)
@@ -154,7 +174,7 @@ public sealed class ServicioComprobantePdf(IOptions<DocumentoPdfOpciones> opcion
             {
                 Campo(c, "Tratamiento del precio", f.IndicadorMontoGravado == 1
                     ? "ITBIS incluido" : "ITBIS no incluido");
-                Campo(c, "Moneda", "Peso dominicano (DOP)");
+                Campo(c, f.Moneda == "DOP" ? "Moneda" : "Moneda de los totales fiscales", "Peso dominicano (DOP)");
             });
         });
     }
@@ -380,12 +400,12 @@ public sealed class ServicioComprobantePdf(IOptions<DocumentoPdfOpciones> opcion
         });
     }
 
-    private static void Consulta(IContainer contenedor, Uri? url, byte[]? qr)
+    private static void Consulta(IContainer contenedor, Uri? url, byte[]? qr, bool compacto)
     {
-        contenedor.BorderTop(1).BorderColor(Borde).PaddingTop(12).Row(fila =>
+        contenedor.BorderTop(1).BorderColor(Borde).PaddingTop(compacto ? 8 : 12).Row(fila =>
         {
             if (qr is not null)
-                fila.ConstantItem(82).Height(82).Image(qr).FitArea();
+                fila.ConstantItem(compacto ? 60 : 82).Height(compacto ? 60 : 82).Image(qr).FitArea();
             fila.RelativeItem().PaddingLeft(qr is null ? 0 : 12).Column(c =>
             {
                 Subtitulo(c, "CONSULTA INTERNA DEL COMPROBANTE");

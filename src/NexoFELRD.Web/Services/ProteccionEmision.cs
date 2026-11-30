@@ -69,12 +69,14 @@ public sealed class ProteccionEmision(IDataProtectionProvider provider)
         };
 
         // Mantiene la huella exacta de E31/E32 emitidos antes de incorporar E45.
-        return modelo.TipoComprobante == TipoComprobante.Gubernamental
+        var original = modelo.TipoComprobante == TipoComprobante.Gubernamental
             ? Calcular(new { Datos = datos, modelo.ConfirmarDestinatarioGubernamental })
             : Calcular(datos);
+        return Ampliada(original, modelo.Moneda, modelo.TasaCambioDop, modelo.ConfirmarMonedaManual,
+            modelo.TratamientoParticular, modelo.RevisionFiscalId);
     }
 
-    public static string Huella(ComprobanteEspecialCrearViewModel m) => Calcular(new
+    public static string Huella(ComprobanteEspecialCrearViewModel m) => Ampliada(Calcular(new
     {
         m.TipoComprobante, Fecha = m.FechaEmision.Date, m.ClienteId,
         Nombre = m.NombreContraparte?.Trim(), Identificacion = m.IdentificacionFiscal?.Trim(),
@@ -93,7 +95,11 @@ public sealed class ProteccionEmision(IDataProtectionProvider provider)
             Precio = ComprobantesEspeciales.ReglasComprobantesEspeciales.EsAutogenerado(m.TipoComprobante)
                 ? Numero(x.PrecioUnitario) : null, x.ConceptoRetencion
         }).ToArray()
-    });
+    }), m.Moneda, m.TasaCambioDop, m.ConfirmarMonedaManual, m.TratamientoParticular, m.RevisionFiscalId);
+
+    private static string Ampliada(string original, string moneda, decimal tasa, bool confirmacion,
+        bool particular, int? revision) => moneda == "DOP" && tasa == 1m && !particular && revision == null
+        ? original : Calcular(new { original, moneda, tasa = Numero(tasa), confirmacion, particular, revision });
 
     public static string Huella(NotaCreditoCrearViewModel modelo) => Calcular(new
     {

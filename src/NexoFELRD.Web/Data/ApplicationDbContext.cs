@@ -18,6 +18,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Producto> Productos => Set<Producto>();
 
     public DbSet<Factura> Facturas => Set<Factura>();
+    public DbSet<PagoComprobante> PagosComprobantes => Set<PagoComprobante>();
+    public DbSet<RevisionFiscal> RevisionesFiscales => Set<RevisionFiscal>();
 
     public DbSet<FacturaDetalle> FacturaDetalles =>
         Set<FacturaDetalle>();
@@ -44,6 +46,45 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
         ConfigurarFormaPago(builder);
         ConfigurarRangoComprobanteElectronico(builder);
         ConfigurarComprobantesEspeciales(builder);
+        ConfigurarAmpliacionFinanciera(builder);
+    }
+
+    private static void ConfigurarAmpliacionFinanciera(ModelBuilder b)
+    {
+        b.Entity<FacturaDetalle>(e =>
+        {
+            e.Property(x => x.PrecioUnitarioMoneda).HasPrecision(20, 4);
+            e.Property(x => x.SubtotalMoneda).HasPrecision(18, 2);
+            e.Property(x => x.ItbisMoneda).HasPrecision(18, 2);
+        });
+        b.Entity<Factura>(e =>
+        {
+            e.Property(x => x.Moneda).HasMaxLength(3).HasDefaultValue("DOP");
+            e.Property(x => x.TasaCambioDop).HasPrecision(18, 6).HasDefaultValue(1m);
+            e.Property(x => x.SubtotalMoneda).HasPrecision(18, 2);
+            e.Property(x => x.ItbisMoneda).HasPrecision(18, 2);
+            e.Property(x => x.TotalMoneda).HasPrecision(18, 2);
+            e.Property(x => x.NoFacturableMoneda).HasPrecision(18, 2);
+            e.HasOne<RevisionFiscal>().WithMany().HasForeignKey(x => x.RevisionFiscalId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable("Facturas", t => t.HasCheckConstraint("CK_Factura_MonedaTasa", "[Moneda] IN ('DOP','USD','EUR') AND [TasaCambioDop] > 0 AND [TasaCambioDop] <= 1000000 AND ([Moneda] <> 'DOP' OR [TasaCambioDop] = 1)"));
+        });
+        b.Entity<PagoComprobante>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.ClaveOperacion).IsUnique();
+            e.HasOne(x => x.Factura).WithMany().HasForeignKey(x => x.FacturaId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.BrutoDop).HasPrecision(18, 2);
+            e.Property(x => x.ItbisRetenidoDop).HasPrecision(18, 2);
+            e.Property(x => x.IsrRetenidoDop).HasPrecision(18, 2);
+            e.Property(x => x.NetoDop).HasPrecision(18, 2);
+            e.ToTable(t => t.HasCheckConstraint("CK_Pago_Importes", "[BrutoDop] > 0 AND [ItbisRetenidoDop] >= 0 AND [IsrRetenidoDop] >= 0 AND [NetoDop] >= 0 AND [BrutoDop] = [NetoDop] + [ItbisRetenidoDop] + [IsrRetenidoDop]"));
+        });
+        b.Entity<RevisionFiscal>(e =>
+        {
+            e.HasKey(x => x.Id); e.Property(x => x.TasaIsrAprobada).HasPrecision(5, 2);
+            e.Property(x => x.SoportePdf).HasColumnType("varbinary(max)");
+            e.ToTable(t => t.HasCheckConstraint("CK_Revision_TasaFechas", "([TasaIsrAprobada] IS NULL OR ([TasaIsrAprobada] >= 0 AND [TasaIsrAprobada] <= 100)) AND [VigenteHasta] >= [VigenteDesde] AND [Estado] IN (1,2,3)"));
+        });
     }
 
     private static void ConfigurarComprobantesEspeciales(ModelBuilder builder)

@@ -10,7 +10,7 @@ public sealed record ResultadoEmisionEspecial(Factura? Factura, IReadOnlyList<Er
 
 public sealed class ServicioEmisionEspecial(
     ApplicationDbContext db, IEnumerable<IReglaComprobanteEspecial> reglas,
-    ProteccionEmision proteccion, ILogger<ServicioEmisionEspecial> logger)
+    ProteccionEmision proteccion, ILogger<ServicioEmisionEspecial> logger, ServicioRevisionFiscal revisiones)
 {
     private const decimal MaximoMonetario = 9999999999999999.99m;
 
@@ -30,6 +30,14 @@ public sealed class ServicioEmisionEspecial(
             if (m.TipoComprobante == TipoComprobante.RegimenesEspeciales && m.ClienteId.HasValue)
                 cliente = await db.Clientes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == m.ClienteId, ct);
             errores.AddRange(regla!.Validar(m, cliente));
+            RevisionFiscal? revision = null;
+            try
+            {
+                revision = await revisiones.ValidarAsync(m.RevisionFiscalId, m.TratamientoParticular, m.TipoComprobante,
+                    cliente?.IdentificacionFiscal ?? m.IdentificadorExtranjero ?? m.IdentificacionFiscal,
+                    m.PaisCodigo, m.FechaEmision, ct);
+            }
+            catch (InvalidOperationException ex) { errores.Add(new(nameof(m.RevisionFiscalId), ex.Message)); }
             if (cliente is not null && (cliente.Correo?.Trim().Length > 80 || cliente.Direccion?.Trim().Length > 100))
                 errores.Add(new(nameof(m.ClienteId), "El correo o la dirección del cliente excede el límite del comprobante (80/100)."));
 
@@ -52,6 +60,9 @@ public sealed class ServicioEmisionEspecial(
                     p.Precio < 0 || p.Precio > 999999999.9999m)
                     errores.Add(new("Detalles", $"Revisa la clasificación, unidad o precio de {p.Nombre} en el catálogo."));
                 errores.AddRange(regla.ValidarLinea(linea, p));
+                if (linea.ConceptoRetencion == ConceptoRetencionEspecial.CasoDocumentalAprobado &&
+                    (!m.TratamientoParticular || revision?.TasaIsrAprobada == null))
+                    errores.Add(new(nameof(m.RevisionFiscalId), "El concepto particular necesita tratamiento marcado y una revisión aprobada con tasa explícita."));
             }
 
             var efecto = ReglasComprobantesEspeciales.EfectoInventario(m.TipoComprobante);
@@ -109,7 +120,9 @@ public sealed class ServicioEmisionEspecial(
                     ? ReglasComprobantesEspeciales.Dinero(importe / (1 + tasa / 100m)) : importe;
                 var itbis = tasa == 0 ? 0m : m.IndicadorMontoGravado == 1
                     ? importe - baseLinea : ReglasComprobantesEspeciales.Dinero(baseLinea * tasa / 100m);
-                var tasaIsr = regla.TasaIsr(entrada.ConceptoRetencion, m.FechaEmision);
+                var tasaIsr = entrada.ConceptoRetencion == ConceptoRetencionEspecial.CasoDocumentalAprobado
+                    ? revision?.TasaIsrAprobada ?? throw new InvalidOperationException("El concepto particular necesita tasa aprobada.")
+                    : regla.TasaIsr(entrada.ConceptoRetencion, m.FechaEmision);
                 var detalle = new FacturaDetalle
                 {
                     ProductoId = p.Id, NumeroLinea = numero++, CodigoProducto = p.Codigo,
@@ -141,6 +154,15 @@ public sealed class ServicioEmisionEspecial(
                 f.Detalles.Any(x => x.Subtotal <= 0 || x.Subtotal + x.Itbis > MaximoMonetario))
                 errores.Add(new("Detalles", "Los importes deben ser positivos y no exceder los límites monetarios."));
             if (errores.Count > 0) { await tx.RollbackAsync(ct); return new(null, errores); }
+
+            try { MonedaDocumento.Aplicar(f, m.Moneda, m.TasaCambioDop); }
+            catch (InvalidOperationException ex) { await tx.RollbackAsync(ct); return new(null, [new(nameof(m.TasaCambioDop), ex.Message)]); }
+            ServicioRevisionFiscal.GuardarInstantanea(f, revision);
+            if (m.TratamientoParticular)
+                f.DatosEspeciales!.DeclaracionOperador = "Operación con tratamiento particular respaldado por revisión documental interna; sin validación automática ante DGII.";
+            else if (m.TipoPago == TipoPagoDgii.Credito)
+                f.DatosEspeciales!.DeclaracionOperador = regla.Declaracion.Replace("compra ordinaria pagada en la fecha de emisión", "compra ordinaria a crédito") +
+                    " Las retenciones registradas son previstas; los pagos y retenciones practicadas se documentan por separado.";
 
             var rango = await db.RangosComprobantesElectronicos
                 .FromSqlInterpolated($@"
@@ -180,6 +202,7 @@ public sealed class ServicioEmisionEspecial(
                 });
             }
             proteccion.Vincular(f);
+            ServicioPagosComprobante.PrepararContado(f, db, usuarioId);
             db.Facturas.Add(f);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
@@ -198,6 +221,8 @@ public sealed class ServicioEmisionEspecial(
     public static List<ErrorComprobante> ValidarComun(ComprobanteEspecialCrearViewModel m)
     {
         var e = new List<ErrorComprobante>();
+        if (MonedaDocumento.Validar(m.Moneda, m.TasaCambioDop, m.ConfirmarMonedaManual) is { } errorMoneda)
+            e.Add(new(nameof(m.TasaCambioDop), errorMoneda));
         if (m.FechaEmision.Date < new DateTime(2025, 1, 1) || m.FechaEmision.Date > ReglasComprobantesEspeciales.Hoy)
             e.Add(new(nameof(m.FechaEmision), "La fecha debe estar entre 01/01/2025 y el día comercial actual."));
         if (m.TipoPago is not TipoPagoDgii.Contado and not TipoPagoDgii.Credito)

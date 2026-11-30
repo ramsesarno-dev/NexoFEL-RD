@@ -13,23 +13,25 @@
 }
 <div class="page-heading"><div><p class="eyebrow">FORMULARIO ESPECIALIZADO @codigo</p>
     <h1>@ClasificadorComprobanteFiscal.ObtenerNombre(Model.TipoComprobante)</h1>
-    <p class="text-muted">Registro en pesos dominicanos (DOP). Los importes se validan y calculan en el servidor.</p>
+    <p class="text-muted">Importes de origen y conversión histórica a DOP calculados en el servidor.</p>
 </div><a asp-action="Index" class="btn btn-outline-secondary">Volver a tipos</a></div>
 <div class="alert alert-warning">Documento interno de un prototipo académico. Sin XML, firma, envío ni aceptación ante DGII.
     Las condiciones y soportes declarados por el operador no se verifican contra servicios externos.</div>
 <form asp-action="@codigo" method="post" id="form-especial">
     <input asp-for="TokenOperacion" type="hidden" />
     <input asp-for="TipoComprobante" type="hidden" />
+    <partial name="_MonedaEntrada" model="Model" />
+    @if (Model.TipoComprobante != TipoComprobante.GastosMenores) { <partial name="_RevisionFiscalEntrada" model="Model" /> }
     <div asp-validation-summary="All" class="alert alert-danger"></div>
     <div class="content-card mb-4"><h2 class="h4">Datos de la operación</h2>
         <div class="row g-3">
-            <div class="col-md-4"><label asp-for="FechaEmision" class="form-label">@(autogenerado ? "Fecha del pago / desembolso y emisión" : "Fecha de emisión")</label>
+            <div class="col-md-4"><label asp-for="FechaEmision" class="form-label">@(Model.TipoComprobante == TipoComprobante.GastosMenores ? "Fecha del gasto realizado por el personal" : "Fecha de emisión / compra o prestación")</label>
                 <input asp-for="FechaEmision" type="date" class="form-control" min="2025-01-01"
                     max="@ReglasComprobantesEspeciales.Hoy.ToString("yyyy-MM-dd")" required /></div>
             <div class="col-md-4"><label asp-for="TipoPago" class="form-label">Condición de pago</label>
                 <select asp-for="TipoPago" class="form-select">
                     <option value="1">Contado</option>
-                    @if (!autogenerado)
+                    @if (Model.TipoComprobante != TipoComprobante.GastosMenores)
                     { <option value="2">Crédito</option> }
                 </select></div>
             <div class="col-md-4" id="vencimiento-pago"><label asp-for="FechaLimitePago" class="form-label">Fecha límite de pago</label>
@@ -83,6 +85,7 @@
                     {
                         <td><select asp-for="Detalles[i].ConceptoRetencion" class="form-select retencion" required>
                             <option value="">Seleccione</option>
+                            <option value="7">Caso documental aprobado (requiere revisión compatible)</option>
                             @if (esCompra)
                             {
                                 <option value="1">Bien ordinario (sin ISR)</option>
@@ -131,8 +134,10 @@
             id = p.Id, precio = p.Precio, tasa = p.TasaItbis })));
         const tabla = document.getElementById('lineas-especiales');
         const form = document.getElementById('form-especial');
-        const dinero = n => 'RD$ ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const dinero = n => document.getElementById('Moneda').value + ' ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const redondear = n => Math.round((n + Number.EPSILON) * 100) / 100;
+        document.getElementById('Moneda').addEventListener('change', recalcular);
+        document.getElementById('TasaCambioDop').addEventListener('input', recalcular);
         function recalcular() {
             let base = 0, itbis = 0, ri = 0, rs = 0;
             const nuevaTasa = document.getElementById('FechaEmision').value >= '2026-07-01';
@@ -154,6 +159,10 @@
                 base += b; itbis += t; ri += tipo === 41 ? t : 0; rs += redondear(b * isr / 100);
             });
             const valores = { base, itbis, total: base + itbis, 'ret-itbis': ri, 'ret-isr': rs, neto: base + itbis - ri - rs };
+            document.getElementById('equivalente-dop-previo').textContent = document.getElementById('Moneda').value === 'DOP' ? '' :
+                'Estimación en DOP: ' + ((base + itbis) * Number(document.getElementById('TasaCambioDop').value)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '. El servidor confirma el redondeo por línea.';
+            if (tabla.querySelector('.retencion')?.value === '7')
+                document.getElementById('equivalente-dop-previo').textContent += ' Caso particular: el servidor aplicará la tasa de la revisión aprobada; la estimación de ISR no es definitiva.';
             Object.entries(valores).forEach(([nombre, valor]) => {
                 const el = document.getElementById('prev-' + nombre); if (el) el.textContent = dinero(valor);
             });

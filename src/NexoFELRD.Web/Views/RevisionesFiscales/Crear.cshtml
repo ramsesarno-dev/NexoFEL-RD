@@ -1,0 +1,21 @@
+@model NexoFELRD.Web.Models.ViewModels.RevisionFiscalCrearViewModel
+@{ ViewData["Title"] = "Nueva revisión documental"; }
+<h1>Nueva revisión documental</h1>
+<div class="alert alert-warning">El sistema conserva evidencia y la decisión del Administrador. No comprueba la autenticidad de una certificación,
+    la residencia, el padrón o una exención ante un servicio externo. No selecciones una tasa por país sin analizar el caso y su fundamento.</div>
+<form asp-action="Crear" method="post" enctype="multipart/form-data" class="content-card">
+<div asp-validation-summary="All" class="alert alert-danger"></div><div class="row g-3">
+<div class="col-md-4"><label asp-for="TipoComprobante" class="form-label">Tipo de comprobante</label><select asp-for="TipoComprobante" class="form-select"><option value="41">E41 - Compras</option><option value="44">E44 - Regímenes especiales</option><option value="45">E45 - Gubernamental</option><option value="46">E46 - Exportaciones</option><option value="47">E47 - Exterior</option></select></div>
+<div class="col-md-4"><label asp-for="IdentificacionContraparte" class="form-label">RNC/cédula o identificación extranjera exacta</label><input asp-for="IdentificacionContraparte" class="form-control" required maxlength="20" /></div>
+<div class="col-md-4"><label asp-for="NombreContraparte" class="form-label">Nombre de la contraparte</label><input asp-for="NombreContraparte" class="form-control" required maxlength="150" /></div>
+<div class="col-md-4"><label asp-for="PaisCodigo" class="form-label">Código de país ISO (solo E46/E47)</label><input asp-for="PaisCodigo" class="form-control" maxlength="2" placeholder="US, ES, CA…" /></div>
+<div class="col-md-4"><label asp-for="VigenteDesde" class="form-label">Vigente desde</label><input asp-for="VigenteDesde" class="form-control" type="date" required /></div>
+<div class="col-md-4"><label asp-for="VigenteHasta" class="form-label">Vigente hasta</label><input asp-for="VigenteHasta" class="form-control" type="date" required /></div>
+<div class="col-md-8"><label asp-for="ReferenciaSoporte" class="form-label">Referencia del soporte / certificado</label><input asp-for="ReferenciaSoporte" class="form-control" required maxlength="120" /></div>
+<div class="col-md-4"><label asp-for="TasaIsrAprobada" class="form-label">ISR revisado % (solo E41/E47)</label><input asp-for="TasaIsrAprobada" class="form-control" type="number" min="0" max="100" step="0.01" /></div>
+<div class="col-12"><label asp-for="Fundamento" class="form-label">Caso, fundamento y condiciones comprobadas documentalmente</label><textarea asp-for="Fundamento" class="form-control" required minlength="20" maxlength="500" rows="4"></textarea></div>
+<div class="col-12"><label asp-for="UrlFuente" class="form-label">Enlace HTTPS de la fuente (opcional, no se consulta automáticamente)</label><input asp-for="UrlFuente" class="form-control" maxlength="500" /></div>
+<div class="col-12"><label asp-for="Soporte" class="form-label">Soporte PDF, hasta 5 MB; necesario para aprobar</label><input asp-for="Soporte" class="form-control" type="file" accept="application/pdf" /></div>
+</div><p class="small text-muted mt-3">La tasa particular solo parametriza ISR en E41/E47. No implementa ISC, tratados completos ni procedimientos aduanales.
+    La revisión queda pendiente hasta una decisión expresa. Los documentos emitidos conservarán su instantánea histórica.</p>
+<button class="btn btn-primary" type="submit">Guardar revisión pendiente</button></form>

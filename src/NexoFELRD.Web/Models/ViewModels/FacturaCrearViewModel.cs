@@ -4,8 +4,14 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace NexoFELRD.Web.Models.ViewModels;
 
-public class FacturaCrearViewModel
+public class FacturaCrearViewModel : IMonedaEntrada, IRevisionEntrada
 {
+    [StringLength(3)] public string Moneda { get; set; } = "DOP";
+    public decimal TasaCambioDop { get; set; } = 1m;
+    public bool ConfirmarMonedaManual { get; set; }
+    public bool TratamientoParticular { get; set; }
+    public int? RevisionFiscalId { get; set; }
+    public IEnumerable<SelectListItem> Revisiones { get; set; } = [];
     [Required]
     [StringLength(2048)]
     public string TokenOperacion { get; set; } = string.Empty;

@@ -39,6 +39,8 @@ builder.Services
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 builder.Services.AddScoped<ProteccionEmision>();
+builder.Services.AddScoped<ServicioPagosComprobante>();
+builder.Services.AddScoped<ServicioRevisionFiscal>();
 builder.Services.AddScoped<EmisionIdempotenteFilter>();
 builder.Services.Configure<DocumentoPdfOpciones>(
     builder.Configuration.GetSection(DocumentoPdfOpciones.Seccion));

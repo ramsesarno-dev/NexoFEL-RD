@@ -1,5 +1,9 @@
 # Comprobantes especializados E41, E43, E44, E46 y E47
 
+> Este documento describe el alcance inicial del 23/11/2026. La ampliación posterior de moneda, crédito E41/E47,
+> pagos y revisión documental se documenta en `MONEDAS_PAGOS_REVISION.md`, que prevalece sobre los límites
+> iniciales de solo DOP/contado y de ausencia de expedientes. Los resultados históricos de la primera entrega no se reescriben.
+
 ## Alcance
 
 Ampliación académica sobre el commit base `c8a62eb25b60745c912ceb3b220d3873e48b602c`. Conserva los flujos E31, E32 y E45 y sus notas. Agrega cinco formularios propios, cinco reglas independientes y un motor transaccional compartido. El selector genérico de ventas no se convierte en una vía alternativa para estos documentos.

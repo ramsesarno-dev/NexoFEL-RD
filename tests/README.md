@@ -1,5 +1,10 @@
 # Pruebas automatizadas de NexoFEL RD
 
+La ampliación de moneda, pagos y revisión añade pruebas `MonedaPagosRevisionTests` en ambos proyectos.
+Incluye tasas manuales 59/60 y EUR, conversión y precisión, PDF/Excel, identificación E32 por DOP,
+pagos a crédito, abonos simultáneos, reenvíos, retenciones, reembolsos E43, notas y controles documentales sin API.
+El comando único de Windows de este documento sigue siendo válido y cuenta las pruebas realmente ejecutadas.
+
 La solución incluye dos proyectos. Las pruebas no envían documentos a DGII ni usan datos del negocio.
 
 | Proyecto | Alcance |

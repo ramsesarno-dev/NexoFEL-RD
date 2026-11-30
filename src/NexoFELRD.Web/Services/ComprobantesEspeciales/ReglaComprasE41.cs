@@ -17,8 +17,8 @@ public sealed class ReglaComprasE41 : ReglaComprobanteEspecialBase
             yield return new(nameof(m.ConfirmarProveedorNoRegistrado), "Confirma la condición de proveedor no registrado; el sistema no consulta el padrón.");
         if (!m.ConfirmarEmisorJuridico)
             yield return new(nameof(m.ConfirmarEmisorJuridico), "Este flujo exige emisor persona jurídica privada y una operación ordinaria.");
-        if (m.TipoPago != TipoPagoDgii.Contado)
-            yield return new(nameof(m.TipoPago), "El flujo E41 del prototipo registra compras pagadas en la fecha de emisión; no determina retenciones de pagos futuros.");
+        if (m.TipoPago is not TipoPagoDgii.Contado and not TipoPagoDgii.Credito)
+            yield return new(nameof(m.TipoPago), "E41 admite contado o crédito.");
         if (m.ClienteId.HasValue || !string.IsNullOrWhiteSpace(m.IdentificadorExtranjero) ||
             !string.IsNullOrWhiteSpace(m.PaisCodigo))
             yield return new(nameof(m.ClienteId), "E41 no utiliza cliente comprador ni identificación extranjera.");
@@ -29,6 +29,7 @@ public sealed class ReglaComprasE41 : ReglaComprobanteEspecialBase
             ? l.ConceptoRetencion == ConceptoRetencionEspecial.BienesOrdinarios
             : l.ConceptoRetencion is ConceptoRetencionEspecial.ServiciosProfesionales
                 or ConceptoRetencionEspecial.ServiciosTecnicos or ConceptoRetencionEspecial.Alquileres;
+        if (l.ConceptoRetencion == ConceptoRetencionEspecial.CasoDocumentalAprobado) valido = true;
         if (!valido) yield return new("Detalles", "E41 exige clasificar cada bien ordinario o servicio para determinar la retención.");
         if (p.IndicadorFacturacion == 0)
             yield return new("Detalles", "E41 no admite líneas no facturables en este prototipo.");

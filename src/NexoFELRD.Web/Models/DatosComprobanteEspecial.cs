@@ -28,5 +28,6 @@ public enum ConceptoRetencionEspecial
     ServiciosTecnicos = 3,
     Alquileres = 4,
     ServiciosGeneralesExterior = 5,
-    ServiciosDigitalesExterior = 6
+    ServiciosDigitalesExterior = 6,
+    CasoDocumentalAprobado = 7
 }

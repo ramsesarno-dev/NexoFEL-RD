@@ -202,7 +202,8 @@ public static class ServicioExportacionReportes
             new("Estado", 23), new("Número interno", 27), new("Operación", 23),
             new("ITBIS retenido", 16, 2), new("ISR retenido", 15, 2), new("Neto a pagar / ajustar", 21, 2),
             new("Importe ajustado", 19, 2), new("En el cálculo", 16), new("e-NCF afectado", 20),
-            new("ID", 9), new("ID afectado", 13)
+            new("ID", 9), new("ID afectado", 13), new("Moneda original", 18),
+            new("Tasa manual DOP", 20, 7), new("Total moneda original", 25, 2)
         ], m.Documentos.Select(d => new object?[]
         {
             (int)d.TipoComprobante, d.ENCF, d.FechaEmision, d.Comprador, "DOP",
@@ -210,7 +211,8 @@ public static class ServicioExportacionReportes
             ClasificadorComprobanteFiscal.ObtenerNombreCategoria(ClasificadorComprobanteFiscal.ObtenerCategoria(d.TipoComprobante, d.TipoComprobanteAfectado)),
             d.ItbisRetenido, d.IsrRetenido,
             EsCompra(d) ? (d.Total - d.ItbisRetenido - d.IsrRetenido) * Signo(d) : null,
-            d.Total * Signo(d), d.TieneEfectoFiscal ? "Sí" : "No", d.ENCFOriginal, d.Id, d.FacturaAfectadaId
+            d.Total * Signo(d), d.TieneEfectoFiscal ? "Sí" : "No", d.ENCFOriginal, d.Id, d.FacturaAfectadaId,
+            d.MonedaOriginal, d.TasaCambioDop, d.TotalMonedaOriginal ?? d.Total
         }).ToList());
         return [documentos, originales[0], originales[2], originales[3], originales[4], originales[5]];
     }
@@ -234,7 +236,12 @@ public static class ServicioExportacionReportes
             ["Borradores", m.CantidadBorradores], ["Documentos en la descarga", m.Documentos.Count],
             ["Alcance", "Consulta interna; no acredita cobros, utilidad, pagos realizados, envío ni aceptación de DGII."],
             ["Criterio", "Los indicadores usan documentos con efecto fiscal. Las notas de crédito restan; las de débito suman."],
-            ["Productos", "Cantidades facturadas de ventas y reintegros de inventario. E41, E43 y E47 no son ventas."]
+            ["Productos", "Cantidades facturadas de ventas y reintegros de inventario. E41, E43 y E47 no son ventas."],
+            ["Bruto aplicado a pagos/reembolsos del período (DOP)", m.BrutoPagadoPeriodo],
+            ["Neto pagado/reembolsado del período (DOP)", m.NetoPagadoPeriodo],
+            ["ITBIS practicado en pagos del período (DOP)", m.ItbisPracticadoPeriodo],
+            ["ISR practicado en pagos del período (DOP)", m.IsrPracticadoPeriodo],
+            ["Criterio de pagos", "Solo registros activos por fecha de pago. Las retenciones de documentos son previstas; no se confunden con las practicadas al pagar. Sin declaraciones tributarias."]
         ]);
         var documentos = new Tabla("Documentos",
         [
@@ -292,10 +299,11 @@ public static class ServicioExportacionReportes
     private static void Estilos(XmlWriter x)
     {
         x.WriteStartElement("styleSheet", Ns);
-        x.WriteStartElement("numFmts", Ns); x.WriteAttributeString("count", "3");
+        x.WriteStartElement("numFmts", Ns); x.WriteAttributeString("count", "4");
         Vacio(x, "numFmt", ("numFmtId", "164"), ("formatCode", "#,##0.00;[Red](#,##0.00)"));
         Vacio(x, "numFmt", ("numFmtId", "165"), ("formatCode", "#,##0.00;[Red](#,##0.00)"));
         Vacio(x, "numFmt", ("numFmtId", "166"), ("formatCode", "dd/mm/yyyy"));
+        Vacio(x, "numFmt", ("numFmtId", "167"), ("formatCode", "0.######"));
         x.WriteEndElement();
         x.WriteStartElement("fonts", Ns); x.WriteAttributeString("count", "3");
         foreach (var tipo in new[] { 0, 1, 2 })
@@ -333,11 +341,11 @@ public static class ServicioExportacionReportes
         }
         x.WriteEndElement();
         x.WriteStartElement("cellStyleXfs", Ns); x.WriteAttributeString("count", "1"); Vacio(x, "xf", ("numFmtId", "0"), ("fontId", "0"), ("fillId", "0"), ("borderId", "0")); x.WriteEndElement();
-        x.WriteStartElement("cellXfs", Ns); x.WriteAttributeString("count", "7");
-        foreach (var i in Enumerable.Range(0, 7))
+        x.WriteStartElement("cellXfs", Ns); x.WriteAttributeString("count", "8");
+        foreach (var i in Enumerable.Range(0, 8))
         {
             x.WriteStartElement("xf", Ns);
-            x.WriteAttributeString("numFmtId", i switch { 2 => "164", 3 => "165", 4 => "166", 5 => "49", _ => "0" });
+            x.WriteAttributeString("numFmtId", i switch { 2 => "164", 3 => "165", 4 => "166", 5 => "49", 7 => "167", _ => "0" });
             x.WriteAttributeString("fontId", i == 6 ? "2" : i == 1 ? "1" : "0");
             x.WriteAttributeString("fillId", i == 1 ? "2" : "0");
             x.WriteAttributeString("borderId", i == 6 ? "2" : i == 1 ? "1" : "0"); x.WriteAttributeString("xfId", "0");

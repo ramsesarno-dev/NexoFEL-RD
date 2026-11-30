@@ -14,7 +14,7 @@ namespace NexoFELRD.Web.Controllers;
 
 [Authorize(Roles = "Administrador,Facturador")]
 public sealed class ComprobantesController(
-    ApplicationDbContext db, ProteccionEmision proteccion, ServicioEmisionEspecial servicio) : Controller
+    ApplicationDbContext db, ProteccionEmision proteccion, ServicioEmisionEspecial servicio, ServicioRevisionFiscal revisiones) : Controller
 {
     [HttpGet] public IActionResult Index() => View();
     [HttpGet] public Task<IActionResult> E41() => Formulario(TipoComprobante.Compras);
@@ -69,6 +69,7 @@ public sealed class ComprobantesController(
 
     private async Task Catalogos(ComprobanteEspecialCrearViewModel m)
     {
+        m.Revisiones = await revisiones.OpcionesAsync(m.TipoComprobante);
         m.Clientes = await db.Clientes.AsNoTracking().Where(x => x.Activo).OrderBy(x => x.Nombre)
             .Select(x => new SelectListItem(x.Nombre + " - " + x.IdentificacionFiscal, x.Id.ToString())).ToListAsync();
         m.Productos = await db.Productos.AsNoTracking().Where(x => x.Activo).OrderBy(x => x.Nombre)

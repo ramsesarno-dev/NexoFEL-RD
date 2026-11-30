@@ -21,6 +21,8 @@
                         <li class="nav-item"><a class="nav-link" asp-controller="Clientes" asp-action="Index">Clientes</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Productos" asp-action="Index">Productos</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Facturas" asp-action="Index">Facturas</a></li>
+                        @if (User.IsInRole("Administrador") || User.IsInRole("Facturador"))
+                        { <li class="nav-item"><a class="nav-link" asp-controller="Pagos" asp-action="Index">Pagos y reembolsos</a></li> }
                         @if (User.IsInRole("Administrador"))
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="Inventario" asp-action="Index">Inventario</a></li>
@@ -32,6 +34,7 @@
                                 </a>
                             </li>
                             <li class="nav-item"><a class="nav-link" asp-controller="Reportes" asp-action="Index">Reportes</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="RevisionesFiscales" asp-action="Index">Revisiones documentales</a></li>
                         }
                     </ul>
                     <partial name="_LoginPartial" />

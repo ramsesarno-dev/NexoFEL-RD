@@ -1,0 +1,11 @@
+@model NexoFELRD.Web.Models.ViewModels.IRevisionEntrada
+<fieldset class="border rounded p-3 my-3">
+    <legend class="h5">Soporte y revisión documental</legend>
+    <label asp-for="RevisionFiscalId" class="form-label">Revisión aprobada para esta contraparte (opcional para el escenario ordinario)</label>
+    <select asp-for="RevisionFiscalId" asp-items="Model.Revisiones" class="form-select"><option value="">Sin revisión adjunta: datos declarados, no verificados en línea</option></select>
+    <span asp-validation-for="RevisionFiscalId" class="text-danger"></span>
+    <label class="form-check-label mt-2"><input asp-for="TratamientoParticular" class="form-check-input" /> Usar un tratamiento particular revisado</label>
+    <p class="small text-muted mb-0">Solo un Administrador registra y aprueba la revisión con soporte PDF.
+        Debe coincidir el tipo, identificación, país y vigencia. En E41/E47 la tasa revisada solo se usa en las líneas con concepto «Caso documental aprobado».
+        Una aprobación interna no acredita inscripción, exención, condición gubernamental, residencia ni aceptación ante DGII.</p>
+</fieldset>

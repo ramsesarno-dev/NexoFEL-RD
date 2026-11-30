@@ -128,6 +128,9 @@ public class ReportesController : Controller
             .Select(factura => new ReporteDocumentoViewModel
             {
                 Id = factura.Id,
+                MonedaOriginal = factura.Moneda,
+                TasaCambioDop = factura.TasaCambioDop,
+                TotalMonedaOriginal = factura.TotalMoneda,
                 NumeroInterno = factura.NumeroInterno,
                 ENCF = factura.ENCF,
                 FechaEmision = factura.FechaEmision,
@@ -331,8 +334,16 @@ public class ReportesController : Controller
         var comprasYGastos = documentosDelCalculo.Where(documento =>
             ClasificadorComprobanteFiscal.ObtenerCategoria(documento.TipoComprobante, documento.TipoComprobanteAfectado)
                 is CategoriaReporteFiscal.Compra or CategoriaReporteFiscal.Gasto or CategoriaReporteFiscal.PagoExterior).ToList();
+        var pagosPeriodoConsulta = _context.PagosComprobantes.AsNoTracking()
+            .Where(p => p.AnuladoUtc == null && p.FechaPago >= inicio && p.FechaPago < finExclusivo);
+        if (tipoSeleccionado.HasValue) pagosPeriodoConsulta = pagosPeriodoConsulta.Where(p => p.Factura.TipoComprobante == tipoSeleccionado.Value);
+        var pagosPeriodo = await pagosPeriodoConsulta.Select(p => new { p.BrutoDop, p.NetoDop, p.ItbisRetenidoDop, p.IsrRetenidoDop }).ToListAsync();
         var modelo = new ReporteIndexViewModel
         {
+            BrutoPagadoPeriodo = pagosPeriodo.Sum(p => p.BrutoDop),
+            NetoPagadoPeriodo = pagosPeriodo.Sum(p => p.NetoDop),
+            ItbisPracticadoPeriodo = pagosPeriodo.Sum(p => p.ItbisRetenidoDop),
+            IsrPracticadoPeriodo = pagosPeriodo.Sum(p => p.IsrRetenidoDop),
             Desde = inicio,
             Hasta = fin,
             TipoSeleccionado = tipoSeleccionado,

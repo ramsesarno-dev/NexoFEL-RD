@@ -4,6 +4,9 @@ namespace NexoFELRD.Web.Models;
 
 public class FacturaDetalle
 {
+    public decimal? PrecioUnitarioMoneda { get; set; }
+    public decimal? SubtotalMoneda { get; set; }
+    public decimal? ItbisMoneda { get; set; }
     public int Id { get; set; }
 
     public int FacturaId { get; set; }

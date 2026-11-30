@@ -1096,6 +1096,9 @@ public class FacturasController : Controller
                     EstadoFactura.Anulada;
             }
 
+            MonedaDocumento.HeredarNota(notaCredito, facturaAfectada,
+                facturaAfectada.Moneda == "DOP" ? [] : await _context.Facturas.AsNoTracking()
+                    .Where(n => n.FacturaAfectadaId == facturaAfectada.Id).ToListAsync());
             _proteccionEmision.Vincular(notaCredito);
             _context.Facturas.Add(
                 notaCredito);
@@ -1762,6 +1765,7 @@ public class FacturasController : Controller
              */
             notaDebito.DatosEspeciales = AjustesComprobanteEspecial.Copiar(
                 facturaAfectada.DatosEspeciales, notaDebito.Total, notaDebito.Detalles);
+            MonedaDocumento.HeredarNota(notaDebito, facturaAfectada, []);
             _proteccionEmision.Vincular(notaDebito);
             _context.Facturas.Add(
                 notaDebito);
@@ -1872,6 +1876,14 @@ public class FacturasController : Controller
         }
 
         ValidarCliente(modelo, cliente);
+        RevisionFiscal? revisionFiscal = null;
+        try
+        {
+            revisionFiscal = await HttpContext.RequestServices.GetRequiredService<ServicioRevisionFiscal>()
+                .ValidarAsync(modelo.RevisionFiscalId, modelo.TratamientoParticular, modelo.TipoComprobante,
+                    cliente?.IdentificacionFiscal, null, modelo.FechaEmision, HttpContext.RequestAborted);
+        }
+        catch (InvalidOperationException ex) { ModelState.AddModelError(nameof(modelo.RevisionFiscalId), ex.Message); }
 
         if (!ModelState.IsValid)
         {
@@ -2129,7 +2141,9 @@ public class FacturasController : Controller
             ValidarCompradorPorMonto(
                 modelo,
                 cliente,
-                totalFactura);
+                modelo.Moneda == "DOP" ? totalFactura : lineasPreparadas
+                    .Where(l => l.Detalle.IndicadorFacturacion != 0)
+                    .Sum(l => Redondear(l.Detalle.Subtotal * modelo.TasaCambioDop) + Redondear(l.Detalle.Itbis * modelo.TasaCambioDop)));
 
             if (!ModelState.IsValid)
             {
@@ -2270,6 +2284,13 @@ public class FacturasController : Controller
                     });
             }
 
+            try { MonedaDocumento.Aplicar(factura, modelo.Moneda, modelo.TasaCambioDop); }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(nameof(modelo.TasaCambioDop), ex.Message);
+                await transaccion.RollbackAsync(); await CargarCatalogosAsync(modelo); return View(modelo);
+            }
+            ServicioRevisionFiscal.GuardarInstantanea(factura, revisionFiscal);
             _proteccionEmision.Vincular(factura);
             _context.Facturas.Add(factura);
 
@@ -2304,6 +2325,8 @@ public class FacturasController : Controller
     private void ValidarEncabezado(
         FacturaCrearViewModel modelo)
     {
+        if (MonedaDocumento.Validar(modelo.Moneda, modelo.TasaCambioDop, modelo.ConfirmarMonedaManual) is { } errorMoneda)
+            ModelState.AddModelError(nameof(modelo.TasaCambioDop), errorMoneda);
         if (!Enum.IsDefined(
             typeof(TipoComprobante),
             modelo.TipoComprobante))
@@ -2839,6 +2862,8 @@ public class FacturasController : Controller
     private async Task CargarCatalogosAsync(
         FacturaCrearViewModel modelo)
     {
+        modelo.Revisiones = await HttpContext.RequestServices.GetRequiredService<ServicioRevisionFiscal>()
+            .OpcionesAsync(modelo.TipoComprobante);
         var clientes = await _context.Clientes
             .AsNoTracking()
             .Where(cliente => cliente.Activo)

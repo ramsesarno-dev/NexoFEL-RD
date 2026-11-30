@@ -66,7 +66,7 @@ public class ExportacionReportesTests
         Assert.Equal("3", (string?)hoja.Descendants(Ns + "pane").Single().Attribute("xSplit"));
         Assert.Equal("2", (string?)hoja.Descendants(Ns + "pane").Single().Attribute("ySplit"));
         Assert.Equal("D3", (string?)hoja.Descendants(Ns + "pane").Single().Attribute("topLeftCell"));
-        Assert.Equal("A2:T3", (string?)Parte(zip, "xl/tables/table1.xml").Descendants(Ns + "autoFilter").Single().Attribute("ref"));
+        Assert.Equal("A2:W3", (string?)Parte(zip, "xl/tables/table1.xml").Descendants(Ns + "autoFilter").Single().Attribute("ref"));
         Assert.Contains("Documentos emitidos", Celda(hoja, "A1").Value);
         Assert.Equal(new[] { "A1:K1", "L1:T1" }, hoja.Descendants(Ns + "mergeCell").Select(c => (string?)c.Attribute("ref")));
     }
@@ -93,10 +93,10 @@ public class ExportacionReportesTests
         var hoja = Parte(zip, "xl/worksheets/sheet1.xml");
         Assert.Equal(2, hoja.Descendants(Ns + "row").Count());
         var tabla = Parte(zip, "xl/tables/table1.xml");
-        Assert.Equal("A2:T3", (string?)tabla.Root!.Attribute("ref"));
-        Assert.Equal(20, tabla.Descendants(Ns + "tableColumn").Count());
+        Assert.Equal("A2:W3", (string?)tabla.Root!.Attribute("ref"));
+        Assert.Equal(23, tabla.Descendants(Ns + "tableColumn").Count());
         Assert.Equal("TableStyleLight1", (string?)tabla.Descendants(Ns + "tableStyleInfo").Single().Attribute("name"));
-        Assert.Equal("20", (string?)tabla.Descendants(Ns + "tableColumns").Single().Attribute("count"));
+        Assert.Equal("23", (string?)tabla.Descendants(Ns + "tableColumns").Single().Attribute("count"));
     }
 
     [Theory]

@@ -1,0 +1,36 @@
+@model NexoFELRD.Web.Models.ViewModels.CuentaComprobanteViewModel
+@using NexoFELRD.Web.Models
+@{ ViewData["Title"] = "Cuenta del comprobante"; var reembolso = Model.Factura.TipoComprobante == TipoComprobante.GastosMenores; }
+<div class="page-heading"><div><p class="eyebrow">@(reembolso ? "REEMBOLSO AL PERSONAL" : "PAGOS AL PROVEEDOR / BENEFICIARIO")</p><h1>@Model.Factura.ENCF</h1>
+<p>@Model.Factura.RazonSocialComprador. Estado de la cuenta: <strong>@Model.Estado</strong></p></div>
+<a asp-controller="Facturas" asp-action="Detalle" asp-route-id="@Model.Factura.Id" class="btn btn-outline-secondary">Ver comprobante</a></div>
+@if (TempData["ErrorPago"] is string error) { <div class="alert alert-danger">@error</div> }
+@if (TempData["ExitoPago"] is string exito) { <div class="alert alert-success">@exito</div> }
+<div class="content-card mb-3"><div class="row g-3">
+<div class="col-md-3">Bruto ajustado DOP<strong class="d-block" id="bruto-ajustado">@Model.BrutoAjustado.ToString("N2")</strong></div>
+<div class="col-md-3">Bruto aplicado DOP<strong class="d-block" id="bruto-aplicado">@Model.BrutoAplicado.ToString("N2")</strong></div>
+<div class="col-md-3">Saldo bruto DOP<strong class="d-block" id="saldo-pago">@Model.Saldo.ToString("N2")</strong></div>
+<div class="col-md-3">Neto pendiente DOP<strong class="d-block">@Model.NetoPendiente.ToString("N2")</strong></div>
+<div class="col-md-6">Retenciones previstas: ITBIS @Model.ItbisPrevisto.ToString("N2") / ISR @Model.IsrPrevisto.ToString("N2") DOP</div>
+<div class="col-md-6">Retenciones practicadas: ITBIS @Model.ItbisPracticado.ToString("N2") / ISR @Model.IsrPracticado.ToString("N2") DOP</div>
+</div><p class="small text-muted mt-2 mb-0">Cada abono se registra en DOP contra el saldo histórico. No hay revaluación cambiaria ni envío de declaraciones.
+@if (reembolso) { <span>El E43 acredita el gasto del empleado; este registro corresponde al reembolso de la empresa, no a emitir un gasto a crédito.</span> }
+@if (!Model.Factura.GestionPagos) { <span>Documento anterior al módulo: no se han inventado pagos de apertura. Registra únicamente pagos comprobables.</span> }</p></div>
+@if (Model.RetencionesAConciliar || Model.Saldo < 0) { <div class="alert alert-warning">Una nota afectó importes ya pagados o retenidos. El historial se conserva. Existe un saldo a favor o una retención por conciliar; no se ejecutan devoluciones bancarias ni fiscales automáticas.</div> }
+@if (Model.Saldo > 0 && !Model.RetencionesAConciliar) {
+<form asp-action="Registrar" method="post" class="content-card mb-3">
+<h2 class="h4">@(reembolso ? "Registrar reembolso" : "Registrar abono")</h2>
+<input type="hidden" name="FacturaId" value="@Model.Factura.Id" /><input type="hidden" name="TokenOperacion" value="@Model.NuevoPago.TokenOperacion" />
+<div class="row g-3"><div class="col-md-3"><label class="form-label" for="FechaPago">Fecha del pago</label><input id="FechaPago" name="FechaPago" value="@Model.NuevoPago.FechaPago.ToString("yyyy-MM-dd")" type="date" class="form-control" required /></div>
+<div class="col-md-3"><label class="form-label" for="BrutoDop">Bruto que se aplica al saldo (DOP)</label><input id="BrutoDop" name="BrutoDop" type="number" min="0.01" step="0.01" class="form-control" required /></div>
+<div class="col-md-6"><label class="form-label" for="Referencia">Referencia / recibo / transferencia</label><input id="Referencia" name="Referencia" minlength="3" maxlength="120" class="form-control" required /></div></div>
+<p class="small text-muted mt-2">El servidor distribuye proporcionalmente las retenciones previstas y calcula el efectivo neto. El último abono absorbe los centavos pendientes.</p>
+<button class="btn btn-primary" type="submit">Registrar pago</button></form> }
+<div class="content-card table-responsive"><h2 class="h4">Historial</h2><table class="table"><thead><tr><th>Fecha</th><th>Referencia</th><th>Bruto DOP</th><th>ITBIS retenido</th><th>ISR retenido</th><th>Neto DOP</th><th>Estado / auditoría</th></tr></thead><tbody>
+@foreach(var p in Model.Pagos) {
+<tr><td>@p.FechaPago.ToString("dd/MM/yyyy")</td><td>@p.Referencia</td><td>@p.BrutoDop.ToString("N2")</td><td>@p.ItbisRetenidoDop.ToString("N2")</td><td>@p.IsrRetenidoDop.ToString("N2")</td><td>@p.NetoDop.ToString("N2")</td><td>
+@if(p.AnuladoUtc != null) { <span>Anulado: @p.MotivoAnulacion; @p.AnuladoUtc?.ToString("u"); @p.UsuarioAnulacion</span> }
+else { <span>Activo; usuario @p.UsuarioId; registro @p.RegistradoUtc.ToString("u")</span>
+if(User.IsInRole("Administrador")) { <form asp-action="Anular" method="post" class="mt-2"><input name="id" type="hidden" value="@p.Id" /><input name="motivo" minlength="10" maxlength="250" class="form-control mb-1" placeholder="Motivo de corrección del registro" required /><button class="btn btn-outline-danger" type="submit">Anular registro</button></form> } }
+</td></tr> }
+</tbody></table></div>
