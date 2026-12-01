@@ -15,6 +15,11 @@ E41/E47 a crédito con abonos y retenciones practicadas, reembolsos E43 y revisi
 Los límites, moneda de los precios, conservación de los datos anteriores y casos particulares se detallan en
 `docs/MONEDAS_PAGOS_REVISION.md`. Una tasa manual o aprobación interna no implica validación oficial.
 
+La administración de cuentas se realiza en **Usuarios**, visible únicamente para Administrador.
+Incluye roles, activación/desactivación, desbloqueo, contraseñas temporales con cambio obligatorio,
+revocación de sesiones y auditoría. No hay registro público ni eliminación física desde la interfaz.
+Las cuentas anteriores conservan sus credenciales y referencias. Instalación y uso: `docs/USUARIOS.md`.
+
 ## Tecnologías
 
 - .NET 8 LTS
@@ -60,6 +65,8 @@ Cada cambio debe entrar a `develop` mediante una solicitud de cambios revisada p
 
 ## Documentación
 
+- `docs/USUARIOS.md`: administración, seguridad, cuentas anteriores e integración paso a paso.
+- `docs/RESULTADOS_USUARIOS.md`: alcance y resultados de la comprobación del módulo de cuentas.
 - `docs/COMPROBANTES_ESPECIALES.md`: cinco flujos, validaciones independientes, instalación, migración, escenarios admitidos y fuentes.
 - `docs/RESULTADOS_COMPROBANTES_ESPECIALES.md`: resultados y límites de verificación de esta ampliación.
 
