@@ -240,6 +240,46 @@ namespace NexoFELRD.Web.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("NexoFELRD.Web.Models.AuditoriaUsuario", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Detalle")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OperadorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OperadorId");
+
+                    b.HasIndex("UsuarioId", "Id");
+
+                    b.ToTable("AuditoriaUsuarios");
+                });
+
             modelBuilder.Entity("NexoFELRD.Web.Models.Cliente", b =>
                 {
                     b.Property<int>("Id")
@@ -585,10 +625,6 @@ namespace NexoFELRD.Web.Migrations
                     b.Property<int?>("ConceptoRetencion")
                         .HasColumnType("int");
 
-                    b.Property<decimal?>("PrecioUnitarioMoneda").HasPrecision(20, 4).HasColumnType("decimal(20,4)");
-                    b.Property<decimal?>("SubtotalMoneda").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
-                    b.Property<decimal?>("ItbisMoneda").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
-
                     b.Property<decimal>("Descuento")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -606,6 +642,10 @@ namespace NexoFELRD.Web.Migrations
                         .HasColumnType("tinyint");
 
                     b.Property<decimal>("Itbis")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ItbisMoneda")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -629,6 +669,10 @@ namespace NexoFELRD.Web.Migrations
                         .HasPrecision(20, 4)
                         .HasColumnType("decimal(20,4)");
 
+                    b.Property<decimal?>("PrecioUnitarioMoneda")
+                        .HasPrecision(20, 4)
+                        .HasColumnType("decimal(20,4)");
+
                     b.Property<int>("ProductoId")
                         .HasColumnType("int");
 
@@ -637,6 +681,10 @@ namespace NexoFELRD.Web.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("SubtotalMoneda")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -1055,6 +1103,23 @@ namespace NexoFELRD.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NexoFELRD.Web.Models.SeguridadUsuario", b =>
+                {
+                    b.Property<string>("UsuarioId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("DebeCambiarClave")
+                        .HasColumnType("bit");
+
+                    b.HasKey("UsuarioId");
+
+                    b.ToTable("SeguridadUsuarios");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -1103,6 +1168,21 @@ namespace NexoFELRD.Web.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NexoFELRD.Web.Models.AuditoriaUsuario", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("OperadorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -1223,6 +1303,15 @@ namespace NexoFELRD.Web.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NexoFELRD.Web.Models.SeguridadUsuario", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithOne()
+                        .HasForeignKey("NexoFELRD.Web.Models.SeguridadUsuario", "UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -1,0 +1,15 @@
+@model NexoFELRD.Web.Models.ViewModels.UsuarioCrearViewModel
+@{ ViewData["Title"] = "Crear usuario"; }
+<div class="page-heading"><div><p class="eyebrow">ACCESO CONTROLADO</p><h1>Crear usuario</h1><p>Solo un administrador puede registrar cuentas y asignar sus permisos.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Volver a usuarios</a></div>
+<form asp-action="Crear" method="post" class="content-card" autocomplete="off">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-md-8"><label asp-for="Correo" class="form-label">Correo electrónico / usuario</label><input asp-for="Correo" type="email" maxlength="256" class="form-control" autocomplete="off" required /></div>
+        <div class="col-md-4"><label asp-for="Rol" class="form-label">Rol</label><select asp-for="Rol" class="form-select"><option value="Facturador">Facturador</option><option value="Administrador">Administrador</option></select></div>
+        <div class="col-md-6"><label asp-for="ClaveTemporal" class="form-label">Contraseña temporal</label><input asp-for="ClaveTemporal" type="password" minlength="8" maxlength="128" autocomplete="new-password" class="form-control" required /></div>
+        <div class="col-md-6"><label asp-for="ConfirmarClave" class="form-label">Confirmar contraseña temporal</label><input asp-for="ConfirmarClave" type="password" maxlength="128" autocomplete="new-password" class="form-control" required /></div>
+    </div>
+    <p class="small text-muted mt-3">Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo. Entrégala por un canal privado: no se envía por correo ni se muestra después de guardar. El usuario deberá cambiarla antes de utilizar los módulos.</p>
+    <div class="alert alert-warning">Administrador puede gestionar cuentas, inventario, secuencias, reportes y revisiones. Asigna ese rol únicamente a responsables autorizados.</div>
+    <button class="btn btn-primary" type="submit">Crear cuenta</button>
+</form>

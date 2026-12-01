@@ -35,6 +35,7 @@
                             </li>
                             <li class="nav-item"><a class="nav-link" asp-controller="Reportes" asp-action="Index">Reportes</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="RevisionesFiscales" asp-action="Index">Revisiones documentales</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Usuarios" asp-action="Index">Usuarios</a></li>
                         }
                     </ul>
                     <partial name="_LoginPartial" />
@@ -43,6 +44,7 @@
         </nav>
     </header>
     <main class="container-fluid px-4 py-4">
+        @if (TempData["ExitoCuenta"] is string mensajeCuenta) { <div class="alert alert-success" role="status">@mensajeCuenta</div> }
         @RenderBody()
     </main>
     <footer class="border-top text-muted py-3 mt-5">

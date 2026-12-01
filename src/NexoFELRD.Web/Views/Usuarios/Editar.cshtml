@@ -1,0 +1,13 @@
+@model NexoFELRD.Web.Models.ViewModels.UsuarioEditarViewModel
+@{ ViewData["Title"] = "Editar usuario"; }
+<div class="page-heading"><div><p class="eyebrow">IDENTIFICACIÓN Y PERMISOS</p><h1>Editar usuario</h1><p>Los cambios invalidan sus sesiones anteriores. El identificador interno y sus operaciones se conservan.</p></div><a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Volver a la cuenta</a></div>
+<form asp-action="Editar" method="post" class="content-card">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <input asp-for="Id" type="hidden" /><input asp-for="Version" type="hidden" />
+    <div class="row g-3">
+        <div class="col-md-8"><label asp-for="Correo" class="form-label">Correo electrónico / usuario</label><input asp-for="Correo" type="email" maxlength="256" class="form-control" required /></div>
+        <div class="col-md-4"><label asp-for="Rol" class="form-label">Rol</label><select asp-for="Rol" class="form-select"><option value="Facturador">Facturador</option><option value="Administrador">Administrador</option></select></div>
+    </div>
+    <p class="small text-muted mt-3">No se permite degradar tu propia cuenta ni dejar el sistema sin otro administrador activo. Si alguien modificó esta cuenta mientras el formulario estaba abierto, se rechazará el envío: vuelve a abrir Editar.</p>
+    <button class="btn btn-primary" type="submit">Guardar cambios</button>
+</form>

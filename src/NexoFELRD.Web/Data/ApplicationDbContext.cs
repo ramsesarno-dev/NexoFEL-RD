@@ -20,6 +20,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Factura> Facturas => Set<Factura>();
     public DbSet<PagoComprobante> PagosComprobantes => Set<PagoComprobante>();
     public DbSet<RevisionFiscal> RevisionesFiscales => Set<RevisionFiscal>();
+    public DbSet<SeguridadUsuario> SeguridadUsuarios => Set<SeguridadUsuario>();
+    public DbSet<AuditoriaUsuario> AuditoriaUsuarios => Set<AuditoriaUsuario>();
 
     public DbSet<FacturaDetalle> FacturaDetalles =>
         Set<FacturaDetalle>();
@@ -47,6 +49,14 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
         ConfigurarRangoComprobanteElectronico(builder);
         ConfigurarComprobantesEspeciales(builder);
         ConfigurarAmpliacionFinanciera(builder);
+        builder.Entity<SeguridadUsuario>().HasOne<IdentityUser>().WithOne()
+            .HasForeignKey<SeguridadUsuario>(s => s.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<AuditoriaUsuario>(e =>
+        {
+            e.HasOne<IdentityUser>().WithMany().HasForeignKey(a => a.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<IdentityUser>().WithMany().HasForeignKey(a => a.OperadorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(a => new { a.UsuarioId, a.Id });
+        });
     }
 
     private static void ConfigurarAmpliacionFinanciera(ModelBuilder b)

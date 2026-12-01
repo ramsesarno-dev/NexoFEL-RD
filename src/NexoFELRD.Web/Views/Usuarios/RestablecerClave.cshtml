@@ -1,0 +1,15 @@
+@model NexoFELRD.Web.Models.ViewModels.UsuarioClaveViewModel
+@{ ViewData["Title"] = "Restablecer contraseña"; }
+<div class="page-heading"><div><p class="eyebrow">RECUPERACIÓN ADMINISTRATIVA</p><h1>Restablecer contraseña</h1><p>@Model.Correo</p></div><a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Volver a la cuenta</a></div>
+<form asp-action="RestablecerClave" method="post" class="content-card" autocomplete="off">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <input asp-for="Id" type="hidden" /><input asp-for="Version" type="hidden" />
+    <div class="alert alert-warning">La contraseña anterior no se puede consultar. Se cerrarán las sesiones existentes y el usuario deberá cambiar la nueva contraseña temporal. Esta operación no reactiva una cuenta desactivada.</div>
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="ClaveTemporal" class="form-label">Nueva contraseña temporal</label><input asp-for="ClaveTemporal" type="password" minlength="8" maxlength="128" autocomplete="new-password" class="form-control" required /></div>
+        <div class="col-md-6"><label asp-for="ConfirmarClave" class="form-label">Confirmar contraseña temporal</label><input asp-for="ConfirmarClave" type="password" maxlength="128" autocomplete="new-password" class="form-control" required /></div>
+        <div class="col-12"><label asp-for="Motivo" class="form-label">Motivo de la recuperación (sin contraseñas ni códigos)</label><textarea asp-for="Motivo" minlength="10" maxlength="250" class="form-control" required></textarea></div>
+    </div>
+    <p class="small text-muted mt-3">La contraseña no se envía automáticamente por correo. Acuerda con el titular un canal privado para entregarla y comprobar su identidad.</p>
+    <button class="btn btn-primary" type="submit">Restablecer contraseña</button>
+</form>

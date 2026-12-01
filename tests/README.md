@@ -1,5 +1,11 @@
 # Pruebas automatizadas de NexoFEL RD
 
+La administración de cuentas añade `UsuariosTests` en ambos proyectos: validación, roles, contraseñas
+temporales, revocación de cookies, cuentas desactivadas, CSRF, registro público cerrado, auditoría,
+formularios obsoletos, concurrencia, migración con datos anteriores y arranque que no recrea cuentas privilegiadas.
+Consulte `docs/USUARIOS.md` y `docs/RESULTADOS_USUARIOS.md`. El verificador siguiente incluye estos casos
+automáticamente; no hace falta cambiar sus filtros ni fijar una cantidad de pruebas en el script.
+
 La ampliación de moneda, pagos y revisión añade pruebas `MonedaPagosRevisionTests` en ambos proyectos.
 Incluye tasas manuales 59/60 y EUR, conversión y precisión, PDF/Excel, identificación E32 por DOP,
 pagos a crédito, abonos simultáneos, reenvíos, retenciones, reembolsos E43, notas y controles documentales sin API.

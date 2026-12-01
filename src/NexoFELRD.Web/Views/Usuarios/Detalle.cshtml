@@ -1,0 +1,45 @@
+@model NexoFELRD.Web.Models.ViewModels.UsuarioDetalleViewModel
+@using System.Security.Claims
+@{ ViewData["Title"] = "Administrar usuario"; var propio = User.FindFirstValue(ClaimTypes.NameIdentifier) == Model.Usuario.Id; }
+<div class="page-heading">
+    <div><p class="eyebrow">CUENTA Y TRAZABILIDAD</p><h1>@Model.Usuario.Correo</h1><p>@Model.Usuario.Rol</p></div>
+    <div class="d-flex gap-2 flex-wrap"><a asp-action="Editar" asp-route-id="@Model.Usuario.Id" class="btn btn-primary">Editar correo y rol</a>
+        @if (!propio) { <a asp-action="RestablecerClave" asp-route-id="@Model.Usuario.Id" class="btn btn-outline-primary">Restablecer contraseña</a> }
+        else { <a asp-controller="Cuenta" asp-action="CambiarClave" class="btn btn-outline-primary">Cambiar mi contraseña</a> }
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver a usuarios</a></div>
+</div>
+@if (TempData["ExitoUsuario"] is string exito) { <div class="alert alert-success" role="status">@exito</div> }
+@if (TempData["ErrorUsuario"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+<div class="content-card mb-3"><div class="row g-3">
+    <div class="col-md-4">Estado administrativo<strong class="d-block">@(Model.Usuario.Activo ? "Activo" : "Desactivado")</strong></div>
+    <div class="col-md-4">Contraseña<strong class="d-block">@(Model.Usuario.DebeCambiarClave ? "Cambio obligatorio al entrar" : "Sin cambio pendiente")</strong></div>
+    <div class="col-md-4">Bloqueo por intentos<strong class="d-block">@(Model.Usuario.Bloqueado ? Model.Usuario.BloqueadoHasta?.ToString("u") : "Sin bloqueo vigente")</strong></div>
+</div><p class="small text-muted mt-3 mb-0">No se eliminan cuentas ni se reasignan sus documentos. El historial de facturación conserva el identificador original del usuario.</p></div>
+@if (!propio)
+{
+    <form asp-action="Estado" method="post" class="content-card mb-3">
+        <h2 class="h4">@(Model.Usuario.Activo ? "Desactivar acceso" : "Reactivar acceso")</h2>
+        <input name="Id" value="@Model.Usuario.Id" type="hidden" /><input name="Version" value="@Model.Version" type="hidden" />
+        <input name="Activar" value="@(!Model.Usuario.Activo ? "true" : "false")" type="hidden" />
+        <label for="motivoEstado" class="form-label">Motivo administrativo</label><input id="motivoEstado" name="Motivo" minlength="10" maxlength="250" class="form-control mb-2" required />
+        <p class="small text-muted">Desactivar impide nuevos accesos y revoca las sesiones. Reactivar no elimina por sí solo un bloqueo temporal ni el cambio de contraseña pendiente.</p>
+        <button type="submit" class="btn @(Model.Usuario.Activo ? "btn-outline-danger" : "btn-outline-success")">@(Model.Usuario.Activo ? "Desactivar cuenta" : "Reactivar cuenta")</button>
+    </form>
+}
+else { <div class="alert alert-info">Esta es tu cuenta. No puedes desactivarte ni quitarte el rol de Administrador.</div> }
+@if (Model.Usuario.Activo && Model.Usuario.Bloqueado)
+{
+    <form asp-action="Desbloquear" method="post" class="content-card mb-3">
+        <h2 class="h4">Desbloquear intentos fallidos</h2>
+        <input name="Id" value="@Model.Usuario.Id" type="hidden" /><input name="Version" value="@Model.Version" type="hidden" />
+        <label for="motivoDesbloqueo" class="form-label">Motivo del desbloqueo</label><input id="motivoDesbloqueo" name="Motivo" minlength="10" maxlength="250" class="form-control mb-2" required />
+        <button type="submit" class="btn btn-outline-primary">Desbloquear cuenta</button>
+    </form>
+}
+<div class="content-card table-responsive"><h2 class="h4">Últimos 50 eventos de esta cuenta</h2>
+    <p class="small text-muted">Se conserva la auditoría completa en la base. Las fechas se muestran en UTC. No escribas contraseñas en los motivos.</p>
+    <table class="table"><thead><tr><th>Fecha UTC</th><th>Acción</th><th>Operador (ID)</th><th>Detalle</th></tr></thead><tbody>
+    @foreach (var a in Model.Historial) { <tr><td>@a.FechaUtc.ToString("u")</td><td>@a.Accion</td><td>@a.OperadorId</td><td>@a.Detalle</td></tr> }
+    @if (Model.Historial.Count == 0) { <tr><td colspan="4">Sin cambios administrativos registrados por este módulo. No se inventa auditoría de operaciones anteriores.</td></tr> }
+    </tbody></table>
+</div>
