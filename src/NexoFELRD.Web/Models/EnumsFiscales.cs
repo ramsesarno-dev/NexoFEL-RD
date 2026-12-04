@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace NexoFELRD.Web.Models;
 
 public enum TipoIdentificacionFiscal
@@ -22,12 +24,12 @@ public enum TipoPagoDgii
 
 public enum TipoIngresoDgii
 {
-    OperacionesNoFinancieras = 1,
-    IngresosFinancieros = 2,
-    IngresosExtraordinarios = 3,
-    Arrendamientos = 4,
-    VentaActivoDepreciable = 5,
-    OtrosIngresos = 6
+    [Display(Name = "Operaciones no financieras")] OperacionesNoFinancieras = 1,
+    [Display(Name = "Ingresos financieros")] IngresosFinancieros = 2,
+    [Display(Name = "Ingresos extraordinarios")] IngresosExtraordinarios = 3,
+    [Display(Name = "Arrendamientos")] Arrendamientos = 4,
+    [Display(Name = "Venta de activo depreciable")] VentaActivoDepreciable = 5,
+    [Display(Name = "Otros ingresos")] OtrosIngresos = 6
 }
 
 public enum FormaPagoDgii

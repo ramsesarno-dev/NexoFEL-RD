@@ -6,6 +6,7 @@
     --text: #17212b;
 }
 
+.validation-summary-valid { display: none !important; }
 html { font-size: 15px; }
 body { color: var(--text); background: #f6f8fa; font-family: Inter, "Segoe UI", Arial, sans-serif; }
 .app-header { background: #fff; }

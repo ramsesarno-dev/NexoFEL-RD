@@ -6,6 +6,17 @@ public class Factura
 {
     public int Id { get; set; }
 
+    // Los importes fiscales existentes siguen expresados en DOP. Nunca se revalúan.
+    [StringLength(3)] public string Moneda { get; set; } = "DOP";
+    public decimal TasaCambioDop { get; set; } = 1m;
+    public decimal? SubtotalMoneda { get; set; }
+    public decimal? ItbisMoneda { get; set; }
+    public decimal? TotalMoneda { get; set; }
+    public decimal? NoFacturableMoneda { get; set; }
+    public bool GestionPagos { get; set; }
+    public int? RevisionFiscalId { get; set; }
+    [StringLength(700)] public string? RevisionFiscalHistorica { get; set; }
+
     // Nulos únicamente en documentos anteriores a esta protección.
     public Guid? ClaveOperacion { get; set; }
 
@@ -120,6 +131,8 @@ public class Factura
     public decimal Itbis { get; set; }
 
     public decimal Total { get; set; }
+
+    public DatosComprobanteEspecial? DatosEspeciales { get; set; }
 
     public ICollection<FacturaDetalle> Detalles { get; set; }
         = new List<FacturaDetalle>();

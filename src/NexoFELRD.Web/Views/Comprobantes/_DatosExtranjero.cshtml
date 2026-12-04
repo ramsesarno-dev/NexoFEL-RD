@@ -1,0 +1,13 @@
+@model NexoFELRD.Web.Models.ViewModels.ComprobanteEspecialCrearViewModel
+<div class="row g-3">
+    <div class="col-md-6"><label asp-for="NombreContraparte" class="form-label">Nombre o razón social</label>
+        <input asp-for="NombreContraparte" class="form-control" maxlength="150" required /></div>
+    <div class="col-md-6"><label asp-for="IdentificadorExtranjero" class="form-label">Identificación extranjera</label>
+        <input asp-for="IdentificadorExtranjero" class="form-control" maxlength="20" required /></div>
+    <div class="col-md-6"><label asp-for="PaisCodigo" class="form-label">País</label>
+        <select asp-for="PaisCodigo" asp-items="Model.Paises" class="form-select" required><option value="">Seleccione un país</option></select></div>
+    <div class="col-md-6"><label asp-for="Correo" class="form-label">Correo</label>
+        <input asp-for="Correo" type="email" class="form-control" maxlength="80" /></div>
+    <div class="col-12"><label asp-for="Direccion" class="form-label">Dirección</label>
+        <input asp-for="Direccion" class="form-control" maxlength="100" /></div>
+</div>

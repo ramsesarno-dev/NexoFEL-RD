@@ -1,0 +1,39 @@
+@model NexoFELRD.Web.Models.Factura
+@using NexoFELRD.Web.Models
+@{
+    var datos = Model.DatosEspeciales!;
+}
+<div class="content-card mb-4" id="datos-comprobante-especial">
+    <p class="eyebrow">INFORMACIÓN ESPECIALIZADA</p>
+    <h2 class="h4">Condiciones de la operación</h2>
+    <dl class="row mb-0">
+        <dt class="col-md-3">Motivo</dt><dd class="col-md-9">@datos.MotivoOperacion</dd>
+        @if (datos.PaisCodigo is not null)
+        { <dt class="col-md-3">País</dt><dd class="col-md-9">@NexoFELRD.Web.Services.PresentacionComprobante.Pais(datos.PaisCodigo)</dd> }
+        @if (Model.IdentificadorExtranjero is not null)
+        { <dt class="col-md-3">Identificación extranjera</dt><dd class="col-md-9">@Model.IdentificadorExtranjero</dd> }
+        @if (datos.FundamentoFiscal is not null)
+        { <dt class="col-md-3">Fundamento fiscal</dt><dd class="col-md-9">@datos.FundamentoFiscal</dd> }
+        @if (datos.ReferenciaSoporte is not null)
+        { <dt class="col-md-3">Soporte / referencia</dt><dd class="col-md-9">@datos.ReferenciaSoporte</dd> }
+        @if (datos.FechaVencimientoSoporte.HasValue)
+        { <dt class="col-md-3">Vigencia del soporte</dt><dd class="col-md-9">@datos.FechaVencimientoSoporte.Value.ToString("dd/MM/yyyy")</dd> }
+        <dt class="col-md-3">Declaración registrada</dt><dd class="col-md-9">@datos.DeclaracionOperador</dd>
+    </dl>
+    @if (Model.Detalles.Any(x => x.ConceptoRetencion.HasValue))
+    {
+        <div class="table-responsive mt-3"><table class="table align-middle">
+            <thead><tr><th>Línea</th><th>Concepto</th><th>ISR % histórico</th><th>ISR retenido</th><th>ITBIS retenido</th></tr></thead>
+            <tbody>@foreach (var l in Model.Detalles.OrderBy(x => x.NumeroLinea))
+            { <tr><td>@l.NumeroLinea</td><td>@NexoFELRD.Web.Services.PresentacionComprobante.Concepto(l.ConceptoRetencion)</td><td>@l.TasaIsrRetencion.ToString("N2")</td>
+                <td>RD$ @l.MontoIsrRetenido.ToString("N2")</td><td>RD$ @l.MontoItbisRetenido.ToString("N2")</td></tr> }</tbody>
+        </table></div>
+        <dl class="row mt-3" id="retenciones-documento">
+            <dt class="col-md-6">Monto bruto</dt><dd class="col-md-6" data-monto="bruto">RD$ @Model.Total.ToString("N2")</dd>
+            <dt class="col-md-6">Total ITBIS retenido</dt><dd class="col-md-6" data-monto="ret-itbis">RD$ @datos.TotalItbisRetenido.ToString("N2")</dd>
+            <dt class="col-md-6">Total ISR retenido</dt><dd class="col-md-6" data-monto="ret-isr">RD$ @datos.TotalIsrRetenido.ToString("N2")</dd>
+            <dt class="col-md-6">Neto a pagar / ajustar</dt><dd class="col-md-6" data-monto="neto">RD$ @datos.MontoNetoPagar.ToString("N2")</dd>
+        </dl>
+    }
+    <p class="small text-muted mb-0">Información histórica declarada por el operador. No acredita consulta al padrón, exención aprobada, residencia fiscal ni aceptación ante DGII.</p>
+</div>

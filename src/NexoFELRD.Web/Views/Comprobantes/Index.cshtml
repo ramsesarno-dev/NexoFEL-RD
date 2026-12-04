@@ -1,0 +1,45 @@
+@using NexoFELRD.Web.Models
+@using NexoFELRD.Web.Services
+@{
+    ViewData["Title"] = "Nuevo comprobante";
+    var tipos = new[] { TipoComprobante.CreditoFiscal, TipoComprobante.Consumo, TipoComprobante.Gubernamental,
+        TipoComprobante.Compras, TipoComprobante.GastosMenores,
+        TipoComprobante.RegimenesEspeciales, TipoComprobante.Exportaciones, TipoComprobante.PagosExterior };
+}
+<div class="page-heading">
+    <div><p class="eyebrow">EMISIÓN DE DOCUMENTOS</p><h1>Nuevo comprobante</h1>
+        <p class="text-muted">Cada tipo tiene su formulario, condiciones y validaciones independientes.</p></div>
+    <a asp-controller="Facturas" asp-action="Index" class="btn btn-outline-secondary">Volver a documentos</a>
+</div>
+<div class="alert alert-warning">Prototipo académico. Los rangos se administran en Secuencias e-NCF.
+    No se firma ni se envía a DGII. Registrar un soporte o marcar una declaración no verifica una autorización oficial.</div>
+<div class="row g-4">
+@foreach (var tipo in tipos)
+{
+    var texto = tipo switch
+    {
+        TipoComprobante.CreditoFiscal => "Venta con crédito fiscal a un comprador identificado.",
+        TipoComprobante.Consumo => "Venta a consumidor final, con las validaciones de identificación correspondientes.",
+        TipoComprobante.Gubernamental => "Venta a una entidad gubernamental identificada.",
+        TipoComprobante.Compras => "Proveedor no registrado. Costos reales, retenciones y entrada de bienes al inventario.",
+        TipoComprobante.GastosMenores => "Desembolsos del personal por trabajo. Sin transparentar ITBIS ni modificar existencias.",
+        TipoComprobante.RegimenesEspeciales => "Comprador identificado con fundamento y soporte de exención vigente.",
+        TipoComprobante.Exportaciones => "Exportación ordinaria de bienes al exterior, a tasa cero; no es un flujo de servicios.",
+        _ => "Beneficiario no residente y renta gravada de fuente dominicana. Retención según concepto y fecha."
+    };
+    <div class="col-md-6"><div class="content-card h-100">
+        <p class="eyebrow">@ClasificadorComprobanteFiscal.ObtenerCodigo(tipo)</p>
+        <h2 class="h4">@ClasificadorComprobanteFiscal.ObtenerNombre(tipo)</h2>
+        <p>@texto</p>
+        @if (ReglasEmisionVenta.EsTipoHabilitado(tipo))
+        {
+            <a class="btn btn-primary" asp-controller="Facturas" asp-action="Crear" asp-route-tipoComprobante="@((int)tipo)">Abrir formulario</a>
+        }
+        else
+        {
+            <a class="btn btn-primary" asp-action="@("E" + (int)tipo)">Abrir formulario</a>
+        }
+    </div></div>
+}
+</div>
+<p class="text-muted mt-4">Las notas de crédito y débito se crean desde el detalle del documento original; no se emiten sin referencia.</p>

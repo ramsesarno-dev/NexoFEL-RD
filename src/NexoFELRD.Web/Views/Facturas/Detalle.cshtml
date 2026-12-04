@@ -1,5 +1,19 @@
 @model NexoFELRD.Web.Models.Factura
 @using NexoFELRD.Web.Models
+@using NexoFELRD.Web.Services.ComprobantesEspeciales
+
+@if (Model.Moneda != "DOP")
+{
+    <div class="content-card mb-3" id="moneda-historica"><h2 class="h4">Moneda original y conversión a DOP</h2>
+        <p>Moneda original: <strong>@Model.Moneda</strong>. Tasa manual: <strong>1 @Model.Moneda = @Model.TasaCambioDop.ToString("0.######") DOP</strong>.</p>
+        <p>Total original: <strong>@Model.Moneda @Model.TotalMoneda?.ToString("N2")</strong>. Equivalente fiscal: <strong>DOP @Model.Total.ToString("N2")</strong>.</p>
+        <p class="small text-muted mb-0">El detalle y los totales fiscales están expresados en DOP. Tasa histórica introducida por el usuario, no verificada oficialmente. La conversión se redondea por línea/componente.</p>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.RevisionFiscalHistorica))
+{ <div class="alert alert-info">@Model.RevisionFiscalHistorica</div> }
+@if (NexoFELRD.Web.Services.ServicioPagosComprobante.Admite(Model))
+{ <p><a asp-controller="Pagos" asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-primary">Pagos / reembolso y saldo del comprobante</a></p> }
 
 @{
     var tituloDetalle = Model.TipoComprobante switch
@@ -10,6 +24,8 @@
         TipoComprobante.NotaDebito =>
             "Detalle de nota de débito",
 
+        TipoComprobante.Compras or TipoComprobante.GastosMenores or TipoComprobante.PagosExterior =>
+            "Detalle del comprobante",
         _ => "Detalle de factura"
     };
 
@@ -178,14 +194,17 @@
 
         @if ((Model.Estado == EstadoFactura.Confirmada ||
               Model.Estado == EstadoFactura.Generada) &&
-             NexoFELRD.Web.Services.ReglasEmisionVenta.EsTipoHabilitado(Model.TipoComprobante) &&
+             ReglasComprobantesEspeciales.PuedeRecibirCredito(Model.TipoComprobante) &&
              !string.IsNullOrWhiteSpace(Model.ENCF))
         {
+            @if (ReglasComprobantesEspeciales.PuedeRecibirDebito(Model.TipoComprobante))
+            {
             <a class="btn btn-outline-warning"
                asp-action="CrearNotaDebito"
                asp-route-id="@Model.Id">
                 Crear nota de débito
             </a>
+            }
 
             <a class="btn btn-outline-danger"
                asp-action="CrearNotaCredito"
@@ -214,6 +233,11 @@
     </div>
 
 </div>
+
+@if (Model.DatosEspeciales is not null)
+{
+    <partial name="_DatosEspeciales" model="Model" />
+}
 
 <div class="content-card mb-4">
 
@@ -306,7 +330,8 @@
             </span>
 
             <strong>
-                @tipoIngreso
+                @(ReglasComprobantesEspeciales.EsAutogenerado(Model.FacturaAfectada?.TipoComprobante ?? Model.TipoComprobante)
+                    ? "No aplica (comprobante autogenerado)" : tipoIngreso)
             </strong>
         </div>
 
@@ -657,7 +682,11 @@
 <div class="content-card mb-4">
 
     <h2 class="h5 mb-3">
-        Datos del comprador
+        @((Model.FacturaAfectada?.TipoComprobante ?? Model.TipoComprobante) switch {
+            TipoComprobante.Compras => "Datos del proveedor no registrado",
+            TipoComprobante.GastosMenores => "Responsable del gasto",
+            TipoComprobante.PagosExterior => "Datos del beneficiario no residente",
+            _ => "Datos del comprador" })
     </h2>
 
     <div class="row g-3">
@@ -674,11 +703,12 @@
 
         <div class="col-md-3">
             <span class="text-muted d-block">
-                RNC o cédula
+                @(string.IsNullOrWhiteSpace(Model.IdentificadorExtranjero) ? "RNC o cédula" : "Identificador extranjero")
             </span>
 
-            <span>
-                @(string.IsNullOrWhiteSpace(identificacion)
+            <span id="identificacion-contraparte">
+                @(!string.IsNullOrWhiteSpace(Model.IdentificadorExtranjero) ? Model.IdentificadorExtranjero :
+                    string.IsNullOrWhiteSpace(identificacion)
                     ? "No identificado"
                     : identificacion)
             </span>
@@ -766,13 +796,8 @@
                             nombreUnidad;
                     }
 
-                    var clasificacion =
-                        CatalogosDgii.IndicadoresFacturacion
-                            .TryGetValue(
-                                detalle.IndicadorFacturacion,
-                                out var indicadorTexto)
-                            ? indicadorTexto
-                            : "Indicador desconocido";
+                    var clasificacion = NexoFELRD.Web.Services.PresentacionComprobante.ClasificacionLinea(
+                        Model.FacturaAfectada?.TipoComprobante ?? Model.TipoComprobante, detalle.IndicadorFacturacion);
 
                     var totalLinea =
                         detalle.Subtotal +

@@ -5,6 +5,8 @@ using NexoFELRD.Web.Data;
 using NexoFELRD.Web.Models;
 using NexoFELRD.Web.Models.ViewModels;
 using NexoFELRD.Web.Services;
+using NexoFELRD.Web.Services.Reportes;
+using NexoFELRD.Web.Services.ComprobantesEspeciales;
 
 namespace NexoFELRD.Web.Controllers;
 
@@ -25,6 +27,50 @@ public class ReportesController : Controller
         DateTime? hasta,
         TipoComprobante? tipoSeleccionado,
         bool incluirAnuladas = false)
+        => View(await ConstruirReporteAsync(desde, hasta, tipoSeleccionado, incluirAnuladas));
+
+    [HttpGet]
+    public Task<IActionResult> Excel(DateTime? desde, DateTime? hasta,
+        TipoComprobante? tipoSeleccionado, bool incluirAnuladas = false) =>
+        ExportarAsync(false, desde, hasta, tipoSeleccionado, incluirAnuladas);
+
+    [HttpGet]
+    public Task<IActionResult> Pdf(DateTime? desde, DateTime? hasta,
+        TipoComprobante? tipoSeleccionado, bool incluirAnuladas = false) =>
+        ExportarAsync(true, desde, hasta, tipoSeleccionado, incluirAnuladas);
+
+    private async Task<IActionResult> ExportarAsync(bool pdf, DateTime? desde, DateTime? hasta,
+        TipoComprobante? tipoSeleccionado, bool incluirAnuladas)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        // Una descarga nunca amplía silenciosamente un filtro mal escrito.
+        if (!ModelState.IsValid || (desde.HasValue && hasta.HasValue && hasta.Value.Date < desde.Value.Date) ||
+            (tipoSeleccionado.HasValue && !Enum.IsDefined(tipoSeleccionado.Value)))
+            return BadRequest("Los filtros no son válidos. Revisa las fechas y el tipo de comprobante.");
+
+        var hoy = ReglasComprobantesEspeciales.Hoy;
+        var inicio = desde?.Date ?? new DateTime(hoy.Year, hoy.Month, 1);
+        var fin = hasta?.Date ?? hoy;
+        if (fin < inicio) return BadRequest("La fecha hasta no puede ser anterior a desde.");
+        var finExclusivo = fin == DateTime.MaxValue.Date ? DateTime.MaxValue : fin.AddDays(1);
+        var consulta = _context.Facturas.AsNoTracking()
+            .Where(x => x.FechaEmision >= inicio && x.FechaEmision < finExclusivo);
+        if (tipoSeleccionado.HasValue) consulta = consulta.Where(x => x.TipoComprobante == tipoSeleccionado.Value);
+        if (await consulta.CountAsync(HttpContext.RequestAborted) > ServicioExportacionReportes.LimiteDocumentos)
+            return UnprocessableEntity("El período supera 5000 documentos. Reduce el rango de fechas o filtra por tipo; no se descargó un reporte parcial.");
+
+        var modelo = await ConstruirReporteAsync(inicio, fin, tipoSeleccionado, incluirAnuladas, completo: true);
+        if (modelo.Documentos.Count > ServicioExportacionReportes.LimiteDocumentos)
+            return UnprocessableEntity("El período cambió y supera 5000 documentos. Reduce los filtros y vuelve a descargar.");
+        var contenido = pdf ? ServicioExportacionReportes.Pdf(modelo) : ServicioExportacionReportes.Excel(modelo);
+        return File(contenido, pdf ? "application/pdf" : ServicioExportacionReportes.MimeExcel,
+            $"nexofel-reporte-{inicio:yyyyMMdd}-{fin:yyyyMMdd}.{(pdf ? "pdf" : "xlsx")}");
+    }
+
+    private async Task<ReporteIndexViewModel> ConstruirReporteAsync(
+        DateTime? desde, DateTime? hasta, TipoComprobante? tipoSeleccionado,
+        bool incluirAnuladas, bool completo = false)
     {
         var zonaDominicana =
             TimeZoneInfo.FindSystemTimeZoneById("America/Santo_Domingo");
@@ -82,6 +128,9 @@ public class ReportesController : Controller
             .Select(factura => new ReporteDocumentoViewModel
             {
                 Id = factura.Id,
+                MonedaOriginal = factura.Moneda,
+                TasaCambioDop = factura.TasaCambioDop,
+                TotalMonedaOriginal = factura.TotalMoneda,
                 NumeroInterno = factura.NumeroInterno,
                 ENCF = factura.ENCF,
                 FechaEmision = factura.FechaEmision,
@@ -115,7 +164,9 @@ public class ReportesController : Controller
                 Subtotal = factura.Subtotal,
                 Itbis = factura.Itbis,
                 MontoNoFacturable = factura.MontoNoFacturable,
-                Total = factura.Total
+                Total = factura.Total,
+                ItbisRetenido = factura.DatosEspeciales != null ? factura.DatosEspeciales.TotalItbisRetenido : 0m,
+                IsrRetenido = factura.DatosEspeciales != null ? factura.DatosEspeciales.TotalIsrRetenido : 0m
             })
             .ToListAsync();
 
@@ -130,6 +181,9 @@ public class ReportesController : Controller
         var documentosDelCalculo = documentos
             .Where(documento => documento.TieneEfectoFiscal)
             .ToList();
+        // Las cantidades usan el mismo conjunto ya leído, no comprobantes que
+        // aparezcan entre la consulta de importes y la de movimientos.
+        var idsDelCalculo = documentosDelCalculo.Select(x => x.Id).ToArray();
 
         var ventas = documentosDelCalculo
             .Where(documento =>
@@ -210,7 +264,7 @@ public class ReportesController : Controller
         var cantidadesFacturadas = await _context.FacturaDetalles
             .AsNoTracking()
             .Where(detalle =>
-                idsConEfectoFiscal.Contains(detalle.FacturaId) &&
+                idsDelCalculo.Contains(detalle.FacturaId) &&
                 tiposBaseVenta.Contains(
                     detalle.Factura.TipoComprobante))
             .Select(detalle => new ReporteProductoViewModel
@@ -229,7 +283,7 @@ public class ReportesController : Controller
             .ReintegrosDeNotasCredito()
             .Where(movimiento =>
                 movimiento.FacturaId.HasValue &&
-                idsConEfectoFiscal.Contains(
+                idsDelCalculo.Contains(
                     movimiento.FacturaId.Value) &&
                 (
                     movimiento.Factura!.FacturaAfectada == null ||
@@ -268,7 +322,6 @@ public class ReportesController : Controller
                 producto.CantidadFacturada +
                 producto.CantidadDevuelta)
             .ThenBy(producto => producto.Codigo)
-            .Take(5)
             .ToList();
 
         var documentosParaTabla = documentos
@@ -278,8 +331,19 @@ public class ReportesController : Controller
                 documento.RevertidaPorNotaCredito)
             .ToList();
 
+        var comprasYGastos = documentosDelCalculo.Where(documento =>
+            ClasificadorComprobanteFiscal.ObtenerCategoria(documento.TipoComprobante, documento.TipoComprobanteAfectado)
+                is CategoriaReporteFiscal.Compra or CategoriaReporteFiscal.Gasto or CategoriaReporteFiscal.PagoExterior).ToList();
+        var pagosPeriodoConsulta = _context.PagosComprobantes.AsNoTracking()
+            .Where(p => p.AnuladoUtc == null && p.FechaPago >= inicio && p.FechaPago < finExclusivo);
+        if (tipoSeleccionado.HasValue) pagosPeriodoConsulta = pagosPeriodoConsulta.Where(p => p.Factura.TipoComprobante == tipoSeleccionado.Value);
+        var pagosPeriodo = await pagosPeriodoConsulta.Select(p => new { p.BrutoDop, p.NetoDop, p.ItbisRetenidoDop, p.IsrRetenidoDop }).ToListAsync();
         var modelo = new ReporteIndexViewModel
         {
+            BrutoPagadoPeriodo = pagosPeriodo.Sum(p => p.BrutoDop),
+            NetoPagadoPeriodo = pagosPeriodo.Sum(p => p.NetoDop),
+            ItbisPracticadoPeriodo = pagosPeriodo.Sum(p => p.ItbisRetenidoDop),
+            IsrPracticadoPeriodo = pagosPeriodo.Sum(p => p.IsrRetenidoDop),
             Desde = inicio,
             Hasta = fin,
             TipoSeleccionado = tipoSeleccionado,
@@ -326,7 +390,13 @@ public class ReportesController : Controller
                     CategoriaReporteFiscal.PagoExterior)
                 .Sum(documento => documento.MontoFirmado),
 
+            ItbisRetenidoNeto = comprasYGastos.Sum(x => x.ItbisRetenido * ClasificadorComprobanteFiscal.ObtenerSigno(x.TipoComprobante)),
+            IsrRetenidoNeto = comprasYGastos.Sum(x => x.IsrRetenido * ClasificadorComprobanteFiscal.ObtenerSigno(x.TipoComprobante)),
+            NetoPagarComprasYGastos = comprasYGastos.Sum(x => (x.Total - x.ItbisRetenido - x.IsrRetenido) *
+                ClasificadorComprobanteFiscal.ObtenerSigno(x.TipoComprobante)),
+
             CantidadDocumentos = documentosDelCalculo.Count,
+            CantidadDocumentosVenta = ventas.Count,
 
             CantidadAnulados = documentos.Count(documento =>
                 documento.Estado == EstadoFactura.Anulada),
@@ -343,14 +413,14 @@ public class ReportesController : Controller
                 documentosParaTabla.Count > LimiteDocumentosTabla,
 
             Documentos = documentosParaTabla
-                .Take(LimiteDocumentosTabla)
+                .Take(completo ? int.MaxValue : LimiteDocumentosTabla)
                 .ToList(),
 
             ResumenPorTipo = resumenPorTipo,
             ResumenDiario = resumenDiario,
-            Productos = productos
+            Productos = completo ? productos : productos.Take(5).ToList()
         };
 
-        return View(modelo);
+        return modelo;
     }
 }

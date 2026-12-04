@@ -1,0 +1,15 @@
+@model NexoFELRD.Web.Models.ViewModels.CambiarClaveViewModel
+@{ ViewData["Title"] = "Cambiar mi contraseña"; }
+<div class="page-heading"><div><p class="eyebrow">SEGURIDAD DE MI CUENTA</p><h1>Cambiar mi contraseña</h1></div></div>
+@if (Model.Obligatorio) { <div class="alert alert-warning">Tu contraseña es temporal. Debes cambiarla antes de utilizar el sistema. Puedes cerrar sesión si no deseas continuar.</div> }
+<form asp-action="CambiarClave" method="post" class="content-card" autocomplete="off">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-12"><label asp-for="ClaveActual" class="form-label">Contraseña actual o temporal</label><input asp-for="ClaveActual" type="password" maxlength="128" autocomplete="current-password" class="form-control" required /></div>
+        <div class="col-md-6"><label asp-for="ClaveNueva" class="form-label">Nueva contraseña personal</label><input asp-for="ClaveNueva" type="password" minlength="8" maxlength="128" autocomplete="new-password" class="form-control" required /></div>
+        <div class="col-md-6"><label asp-for="ConfirmarClave" class="form-label">Confirmar nueva contraseña</label><input asp-for="ConfirmarClave" type="password" maxlength="128" autocomplete="new-password" class="form-control" required /></div>
+    </div>
+    <p class="small text-muted mt-3">Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo; debe ser diferente de la actual. Nunca compartas tu contraseña personal.</p>
+    <button type="submit" class="btn btn-primary">Guardar nueva contraseña</button>
+    @if (!Model.Obligatorio) { <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Cancelar</a> }
+</form>

@@ -6,7 +6,7 @@
 @if (SignInManager.IsSignedIn(User))
 {
     <li class="nav-item">
-        <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index">@User.Identity?.Name</a>
+        <a class="nav-link" asp-controller="Cuenta" asp-action="CambiarClave" title="Cambiar mi contraseña">@User.Identity?.Name</a>
     </li>
     <li class="nav-item">
         <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/" method="post">

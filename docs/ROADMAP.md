@@ -35,8 +35,9 @@
 
 El catálogo del modelo contiene los diez códigos, pero eso no significa que todos tengan emisión implementada.
 
-- Implementados: E31, E32, E33, E34 y E45. Las notas se crean desde el documento original.
-- Próximo bloque de ventas especiales: E44 (regímenes especiales) y E46 (exportaciones).
-- Bloque posterior con flujos propios: E41 (compras), E43 (gastos menores) y E47 (pagos al exterior).
+- Implementados: E31, E32 y E45; ventas especiales E44/E46 y flujos propios E41/E43/E47, dentro de los escenarios delimitados en `COMPROBANTES_ESPECIALES.md`.
+- E34 se crea desde el original. E33 está disponible para los tipos de venta, no como un débito genérico sobre compras/gastos.
+- Incorporados en `MONEDAS_PAGOS_REVISION.md`: E41/E47 a crédito con pagos, retenciones practicadas y saldos; reembolsos E43; DOP/USD/EUR con tasa manual; expedientes de revisión documental y tasa ISR particular expresamente aprobada.
+- Continúan fuera del alcance: verificación automática de elegibilidad fiscal sin servicio documentado, motor universal de convenios, revaluación cambiaria, otros supuestos de zonas francas y procedimientos aduanales.
 - Cada incorporación debe cubrir validación del servidor, secuencias, efecto sobre inventario cuando corresponda, reportes, PDF, idempotencia y pruebas.
 - La firma, transmisión, recepción y aceptación ante DGII constituyen un alcance diferente. No están implementadas por habilitar estos tipos en el prototipo.

@@ -4,11 +4,21 @@ Sistema académico de facturación e inventario básico para pequeñas empresas.
 
 ## Estado actual
 
-Incluye autenticación con roles, clientes, productos, facturas E31/E32 y comprobantes gubernamentales E45, notas E33/E34 sobre estos documentos, rangos e-NCF, inventario, dashboard, reportes y pruebas automatizadas con SQL Server. Los comprobantes se pueden descargar en PDF con un QR de consulta interna que requiere sesión.
+Incluye autenticación con roles, clientes, productos, ventas E31/E32/E45 y formularios independientes para E41, E43, E44, E46 y E47 dentro de escenarios académicos delimitados. Incorpora notas, rangos e-NCF, inventario, dashboard, reportes, retenciones y pruebas automatizadas con SQL Server. Los documentos se descargan en PDF con un QR de consulta interna que requiere sesión.
 
-E45 exige comprador identificado y una declaración del operador sobre la naturaleza gubernamental del destinatario. No consulta el padrón ni acredita esa condición ante DGII. E41, E43, E44, E46 y E47 todavía no tienen flujo de emisión.
+E45 exige comprador identificado y declaración gubernamental. Los nuevos tipos separan compras, gastos, regímenes especiales, exportaciones y pagos al exterior; no se habilitan como una venta genérica. Los límites de los escenarios, requisitos, retenciones versionadas y notas compatibles se explican en `docs/COMPROBANTES_ESPECIALES.md`. No se consulta el padrón ni se acreditan condiciones tributarias ante DGII.
 
 El proyecto no incorpora firma, envío ni aceptación de documentos ante DGII. El QR interno no es un mecanismo de validación oficial.
+
+La ampliación funcional incluye DOP/USD/EUR con tasa manual histórica y conversión a DOP en PDF/reportes,
+E41/E47 a crédito con abonos y retenciones practicadas, reembolsos E43 y revisión documental interna sin API.
+Los límites, moneda de los precios, conservación de los datos anteriores y casos particulares se detallan en
+`docs/MONEDAS_PAGOS_REVISION.md`. Una tasa manual o aprobación interna no implica validación oficial.
+
+La administración de cuentas se realiza en **Usuarios**, visible únicamente para Administrador.
+Incluye roles, activación/desactivación, desbloqueo, contraseñas temporales con cambio obligatorio,
+revocación de sesiones y auditoría. No hay registro público ni eliminación física desde la interfaz.
+Las cuentas anteriores conservan sus credenciales y referencias. Instalación y uso: `docs/USUARIOS.md`.
 
 ## Tecnologías
 
@@ -54,6 +64,11 @@ dotnet run --project src/NexoFELRD.Web
 Cada cambio debe entrar a `develop` mediante una solicitud de cambios revisada por otro integrante.
 
 ## Documentación
+
+- `docs/USUARIOS.md`: administración, seguridad, cuentas anteriores e integración paso a paso.
+- `docs/RESULTADOS_USUARIOS.md`: alcance y resultados de la comprobación del módulo de cuentas.
+- `docs/COMPROBANTES_ESPECIALES.md`: cinco flujos, validaciones independientes, instalación, migración, escenarios admitidos y fuentes.
+- `docs/RESULTADOS_COMPROBANTES_ESPECIALES.md`: resultados y límites de verificación de esta ampliación.
 
 - `docs/E45_GUBERNAMENTAL.md`: alcance, instalación, validaciones y comprobación del nuevo flujo.
 - `docs/RESULTADOS_E45.md`: resultados locales y límites de la verificación de E45.

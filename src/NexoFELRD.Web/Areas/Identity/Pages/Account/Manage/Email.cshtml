@@ -1,0 +1,7 @@
+@page
+@model NexoFELRD.Web.Areas.Identity.Pages.Account.Manage.CorreoAdministradoModel
+@{ ViewData["Title"] = "Correo de mi cuenta"; }
+<h1>Correo de mi cuenta</h1>
+<label for="correoActual" class="form-label">Correo / usuario</label>
+<input id="correoActual" value="@Model.Correo" class="form-control mb-3" readonly />
+<div class="alert alert-info">El correo se modifica por un administrador desde Usuarios. Así se conserva la auditoría y se actualiza también el nombre de inicio de sesión. No se requiere un servicio de correo externo para utilizar las cuentas.</div>
