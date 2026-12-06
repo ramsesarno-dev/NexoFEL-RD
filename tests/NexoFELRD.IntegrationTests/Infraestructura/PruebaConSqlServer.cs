@@ -28,7 +28,9 @@ public abstract class PruebaConSqlServer : IAsyncLifetime
     protected HttpClient Facturador { get; private set; } = null!;
     protected HttpClient Anonimo { get; private set; } = null!;
     protected int ProductoId { get; private set; }
-    protected static DateTime Hoy => DateTime.Today;
+    // Una sola fecha por escenario, también para los ayudantes heredados.
+    // Las pruebas especiales la reemplazan por el día comercial dominicano.
+    protected virtual DateTime Hoy => DateTime.Today;
     private ConexionPruebas? _conexion;
     private bool _baseCreada;
     private readonly List<HttpClient> _clientes = new();
@@ -168,7 +170,7 @@ public abstract class PruebaConSqlServer : IAsyncLifetime
             .OrderByDescending(x => x.Id).FirstAsync());
     }
 
-    protected static Dictionary<string, string> DatosCredito(Factura original, decimal cantidad,
+    protected Dictionary<string, string> DatosCredito(Factura original, decimal cantidad,
         bool reintegrar, CodigoModificacionDgii codigo = CodigoModificacionDgii.CorreccionMontos,
         DateTime? fecha = null) => new()
     {

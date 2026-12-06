@@ -5,6 +5,10 @@ namespace NexoFELRD.Web.Models.ViewModels;
 
 public class ReporteIndexViewModel
 {
+    public decimal BrutoPagadoPeriodo { get; set; }
+    public decimal NetoPagadoPeriodo { get; set; }
+    public decimal ItbisPracticadoPeriodo { get; set; }
+    public decimal IsrPracticadoPeriodo { get; set; }
     [DataType(DataType.Date)]
     [Display(Name = "Desde")]
     public DateTime Desde { get; set; }
@@ -32,8 +36,12 @@ public class ReporteIndexViewModel
     public decimal MontoNoFacturableNeto { get; set; }
 
     public decimal ComprasYGastosNetos { get; set; }
+    public decimal ItbisRetenidoNeto { get; set; }
+    public decimal IsrRetenidoNeto { get; set; }
+    public decimal NetoPagarComprasYGastos { get; set; }
 
     public int CantidadDocumentos { get; set; }
+    public int CantidadDocumentosVenta { get; set; }
 
     public int CantidadAnulados { get; set; }
 
@@ -60,6 +68,9 @@ public class ReporteIndexViewModel
 
 public class ReporteDocumentoViewModel
 {
+    public string MonedaOriginal { get; set; } = "DOP";
+    public decimal TasaCambioDop { get; set; } = 1m;
+    public decimal? TotalMonedaOriginal { get; set; }
     public int Id { get; set; }
 
     public string NumeroInterno { get; set; } = string.Empty;
@@ -95,6 +106,8 @@ public class ReporteDocumentoViewModel
     public decimal Total { get; set; }
 
     public decimal MontoFirmado { get; set; }
+    public decimal ItbisRetenido { get; set; }
+    public decimal IsrRetenido { get; set; }
 }
 
 public class ReporteTipoComprobanteViewModel

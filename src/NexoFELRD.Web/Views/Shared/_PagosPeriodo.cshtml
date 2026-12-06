@@ -1,0 +1,7 @@
+@model NexoFELRD.Web.Models.ViewModels.ReporteIndexViewModel
+<section class="content-card mt-4" id="pagos-del-periodo"><p class="eyebrow">PAGOS Y REEMBOLSOS REGISTRADOS</p><h2 class="h4">Movimientos por fecha de pago, en DOP</h2>
+<p class="small text-muted">Solo registros activos del período y tipo filtrados. No equivale al bruto de comprobantes emitidos ni a una declaración tributaria. Las retenciones de documentos son previstas; aquí se muestran las practicadas en los pagos.</p>
+<div class="row g-3"><div class="col-md-3">Bruto aplicado<strong class="d-block">DOP @Model.BrutoPagadoPeriodo.ToString("N2")</strong></div>
+<div class="col-md-3">Neto pagado / reembolsado<strong class="d-block" id="neto-pagado-periodo">DOP @Model.NetoPagadoPeriodo.ToString("N2")</strong></div>
+<div class="col-md-3">ITBIS practicado<strong class="d-block">DOP @Model.ItbisPracticadoPeriodo.ToString("N2")</strong></div>
+<div class="col-md-3">ISR practicado<strong class="d-block">DOP @Model.IsrPracticadoPeriodo.ToString("N2")</strong></div></div></section>

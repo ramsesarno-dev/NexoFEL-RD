@@ -4,6 +4,7 @@ using NexoFELRD.Web.Data;
 using NexoFELRD.Web.Filters;
 using NexoFELRD.Web.Services;
 using NexoFELRD.Web.Services.Documentos;
+using NexoFELRD.Web.Services.ComprobantesEspeciales;
 
 // Proyecto académico: revisar elegibilidad antes de un uso comercial.
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
@@ -33,21 +34,34 @@ builder.Services
         options.Lockout.MaxFailedAccessAttempts = 5;
     })
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddSignInManager<SignInManagerControlado>();
+
+// Los cambios administrativos invalidan las cookies en la siguiente petición.
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 builder.Services.AddScoped<ProteccionEmision>();
+builder.Services.AddScoped<ServicioPagosComprobante>();
+builder.Services.AddScoped<ServicioRevisionFiscal>();
+builder.Services.AddScoped<ServicioUsuarios>();
 builder.Services.AddScoped<EmisionIdempotenteFilter>();
 builder.Services.Configure<DocumentoPdfOpciones>(
     builder.Configuration.GetSection(DocumentoPdfOpciones.Seccion));
 builder.Services.AddScoped<ServicioComprobantePdf>();
+builder.Services.AddScoped<IReglaComprobanteEspecial, ReglaComprasE41>();
+builder.Services.AddScoped<IReglaComprobanteEspecial, ReglaGastosMenoresE43>();
+builder.Services.AddScoped<IReglaComprobanteEspecial, ReglaRegimenesEspecialesE44>();
+builder.Services.AddScoped<IReglaComprobanteEspecial, ReglaExportacionesE46>();
+builder.Services.AddScoped<IReglaComprobanteEspecial, ReglaPagosExteriorE47>();
+builder.Services.AddScoped<ServicioEmisionEspecial>();
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    await InicializarDesarrolloAsync(
+    await InicializadorDesarrollo.InicializarAsync(
         app.Services,
         app.Configuration);
 }
@@ -62,6 +76,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
+app.UseMiddleware<ControlAccesoUsuariosMiddleware>();
 app.UseAuthorization();
 
 app.MapControllerRoute(
@@ -71,105 +86,6 @@ app.MapControllerRoute(
 app.MapRazorPages();
 
 app.Run();
-
-static async Task InicializarDesarrolloAsync(
-    IServiceProvider serviceProvider,
-    IConfiguration configuration)
-{
-    using var scope = serviceProvider.CreateScope();
-
-    var context = scope.ServiceProvider
-        .GetRequiredService<ApplicationDbContext>();
-
-    await context.Database.MigrateAsync();
-
-    var roleManager = scope.ServiceProvider
-        .GetRequiredService<RoleManager<IdentityRole>>();
-
-    var userManager = scope.ServiceProvider
-        .GetRequiredService<UserManager<IdentityUser>>();
-
-    string[] roles =
-    {
-        "Administrador",
-        "Facturador"
-    };
-
-    foreach (var nombreRol in roles)
-    {
-        if (!await roleManager.RoleExistsAsync(nombreRol))
-        {
-            var resultadoRol = await roleManager.CreateAsync(
-                new IdentityRole(nombreRol));
-
-            ValidarResultado(
-                resultadoRol,
-                $"No se pudo crear el rol {nombreRol}");
-        }
-    }
-
-    var correoAdministrador = configuration["SeedAdmin:Email"];
-    var claveAdministrador = configuration["SeedAdmin:Password"];
-
-    if (string.IsNullOrWhiteSpace(correoAdministrador) ||
-        string.IsNullOrWhiteSpace(claveAdministrador))
-    {
-        throw new InvalidOperationException(
-            "Configure SeedAdmin:Email y SeedAdmin:Password " +
-            "mediante User Secrets.");
-    }
-
-    var administrador = await userManager.FindByEmailAsync(
-        correoAdministrador);
-
-    if (administrador is null)
-    {
-        administrador = new IdentityUser
-        {
-            UserName = correoAdministrador,
-            Email = correoAdministrador,
-            EmailConfirmed = true
-        };
-
-        var resultadoUsuario = await userManager.CreateAsync(
-            administrador,
-            claveAdministrador);
-
-        ValidarResultado(
-            resultadoUsuario,
-            "No se pudo crear el usuario administrador");
-    }
-
-    if (!await userManager.IsInRoleAsync(
-            administrador,
-            "Administrador"))
-    {
-        var resultadoAsignacion = await userManager.AddToRoleAsync(
-            administrador,
-            "Administrador");
-
-        ValidarResultado(
-            resultadoAsignacion,
-            "No se pudo asignar el rol Administrador");
-    }
-}
-
-static void ValidarResultado(
-    IdentityResult resultado,
-    string mensaje)
-{
-    if (resultado.Succeeded)
-    {
-        return;
-    }
-
-    var errores = string.Join(
-        " | ",
-        resultado.Errors.Select(error => error.Description));
-
-    throw new InvalidOperationException(
-        $"{mensaje}: {errores}");
-}
 
 // Permite arrancar el host real desde WebApplicationFactory, sin cambiar su comportamiento.
 public partial class Program { }

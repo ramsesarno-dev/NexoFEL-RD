@@ -14,7 +14,7 @@ La configuración inicial contempla LocalDB. Cada integrante debe configurar su 
 
 ## Base de datos
 
-La solución ya contiene las migraciones y los roles `Administrador` y `Facturador`. Para una instalación nueva, aplicar las migraciones existentes; no generar otra migración inicial. No eliminar ni recrear una base existente para instalar una actualización. El módulo E45 no modifica el modelo persistido ni necesita una migración nueva.
+La solución ya contiene las migraciones y los roles `Administrador` y `Facturador`. Para una instalación nueva, aplicar las migraciones existentes; no generar otra migración inicial. No eliminar ni recrear una base existente para instalar una actualización. E45 no necesitó cambios de esquema. La ampliación E41/E43/E44/E46/E47 sí incorpora la migración aditiva `20261123233148_CompletarComprobantesEspeciales`; realizar respaldo y consultar `COMPROBANTES_ESPECIALES.md` antes de aplicarla.
 
 ## Comprobaciones iniciales
 

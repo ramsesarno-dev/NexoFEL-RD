@@ -1,0 +1,6 @@
+@model List<NexoFELRD.Web.Models.RevisionFiscal>
+@{ ViewData["Title"] = "Revisiones documentales"; }
+<div class="page-heading"><div><p class="eyebrow">CONTROL DOCUMENTAL</p><h1>Revisiones fiscales internas</h1><p>Sin API: los datos no se verifican en línea. Aprobación interna con soporte, no certificación de DGII.</p></div><a asp-action="Crear" class="btn btn-primary">Nueva revisión</a></div>
+<div class="content-card table-responsive"><table class="table"><thead><tr><th>ID</th><th>Tipo</th><th>Contraparte</th><th>Estado</th><th>Vigencia</th><th></th></tr></thead><tbody>
+@foreach(var r in Model) { <tr><td>@r.Id</td><td>E@((int)r.TipoComprobante)</td><td>@r.NombreContraparte (@r.IdentificacionContraparte)</td><td>@r.Estado</td><td>@r.VigenteDesde.ToString("dd/MM/yyyy") - @r.VigenteHasta.ToString("dd/MM/yyyy")</td><td><a asp-action="Detalle" asp-route-id="@r.Id">Ver revisión</a></td></tr> }
+</tbody></table></div>

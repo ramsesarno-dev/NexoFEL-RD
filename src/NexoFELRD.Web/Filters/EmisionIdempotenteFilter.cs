@@ -27,10 +27,21 @@ public sealed class EmisionIdempotenteFilter(
         }
 
         var solicitud = context.ActionArguments.Values.FirstOrDefault(x =>
-            x is FacturaCrearViewModel or NotaCreditoCrearViewModel or NotaDebitoCrearViewModel);
+            x is FacturaCrearViewModel or NotaCreditoCrearViewModel or NotaDebitoCrearViewModel
+                or ComprobanteEspecialCrearViewModel);
+
+        if (solicitud is ComprobanteEspecialCrearViewModel formularioEspecial &&
+            (!context.ActionDescriptor.RouteValues.TryGetValue("action", out var accion) ||
+             !string.Equals(accion, $"E{(int)formularioEspecial.TipoComprobante}", StringComparison.OrdinalIgnoreCase)))
+        {
+            context.Result = new BadRequestObjectResult("El tipo no corresponde al formulario especializado.");
+            return;
+        }
 
         var datos = solicitud switch
         {
+            ComprobanteEspecialCrearViewModel especial => (especial.TokenOperacion,
+                ProteccionEmision.FlujoEspecial(especial.TipoComprobante), 0, ProteccionEmision.Huella(especial)),
             FacturaCrearViewModel venta => (venta.TokenOperacion, ProteccionEmision.Venta, 0,
                 ProteccionEmision.Huella(venta)),
             NotaCreditoCrearViewModel credito => (credito.TokenOperacion, ProteccionEmision.Credito,

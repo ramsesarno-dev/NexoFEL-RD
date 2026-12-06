@@ -1,0 +1,20 @@
+@model NexoFELRD.Web.Models.RevisionFiscal
+@using NexoFELRD.Web.Models
+@{ ViewData["Title"] = "Revisión documental #" + Model.Id; }
+<h1>Revisión documental #@Model.Id</h1><div class="alert alert-info">Estado: @Model.Estado. Sin verificación automática ni aceptación ante DGII.</div>
+<div class="content-card"><dl class="row"><dt class="col-md-3">Contraparte</dt><dd class="col-md-9">@Model.NombreContraparte - @Model.IdentificacionContraparte - @Model.PaisCodigo</dd>
+<dt class="col-md-3">Tipo y vigencia</dt><dd class="col-md-9">E@((int)Model.TipoComprobante): @Model.VigenteDesde.ToString("dd/MM/yyyy") - @Model.VigenteHasta.ToString("dd/MM/yyyy")</dd>
+<dt class="col-md-3">Fundamento</dt><dd class="col-md-9">@Model.Fundamento</dd><dt class="col-md-3">Soporte</dt><dd class="col-md-9">@Model.ReferenciaSoporte</dd>
+<dt class="col-md-3">ISR particular</dt><dd class="col-md-9">@(Model.TasaIsrAprobada?.ToString("0.00") ?? "No aplica")</dd>
+<dt class="col-md-3">Fuente registrada</dt><dd class="col-md-9">@Model.UrlFuente</dd>
+<dt class="col-md-3">SHA256 del soporte</dt><dd class="col-md-9 text-break">@Model.Sha256Soporte</dd>
+<dt class="col-md-3">Auditoría</dt><dd class="col-md-9">Solicitante @Model.UsuarioSolicitante; @Model.RegistradoUtc.ToString("u"). Revisor @Model.UsuarioRevisor; @Model.RevisadoUtc?.ToString("u")</dd>
+<dt class="col-md-3">Decisión</dt><dd class="col-md-9">@Model.MotivoDecision</dd></dl>
+@if(Model.SoportePdf != null) { <a asp-action="Soporte" asp-route-id="@Model.Id" class="btn btn-outline-primary">Descargar soporte PDF</a> }
+@if(Model.Estado == EstadoRevisionFiscal.Pendiente) {
+<form asp-action="Resolver" method="post" class="mt-3"><input name="id" type="hidden" value="@Model.Id" />
+<label for="motivo" class="form-label">Fundamento de la decisión</label><textarea id="motivo" name="motivo" class="form-control mb-2" minlength="20" maxlength="500" required></textarea>
+<button name="aprobar" value="true" type="submit" class="btn btn-primary">Aprobar internamente</button>
+<button name="aprobar" value="false" type="submit" class="btn btn-outline-danger">Rechazar</button></form>
+}
+</div>

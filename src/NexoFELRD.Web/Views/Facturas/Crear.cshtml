@@ -39,6 +39,8 @@
           id="formFactura">
 
         <input asp-for="TokenOperacion" type="hidden" />
+        <partial name="_MonedaEntrada" model="Model" />
+        <partial name="_RevisionFiscalEntrada" model="Model" />
 
         <div asp-validation-summary="ModelOnly"
              class="alert alert-danger mb-3">
@@ -97,7 +99,8 @@
 
                 <small class="form-text text-muted">
                     Las notas E33/E34 se crean desde el detalle del comprobante original.
-                    E41, E43, E44, E46 y E47 siguen pendientes de implementación.
+                    Para E41, E43, E44, E46 y E47 utiliza
+                    <a asp-controller="Comprobantes" asp-action="Index">Nuevo comprobante</a>, con el formulario propio de cada tipo.
                 </small>
             </div>
 
@@ -452,14 +455,13 @@
         const informacionProducto =
             document.getElementById("informacionProducto");
 
-        const formatoMoneda = new Intl.NumberFormat("es-DO", {
-            style: "currency",
-            currency: "DOP",
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        });
+        const formatoMoneda = { format: n => new Intl.NumberFormat("es-DO", {
+            style: "currency", currency: document.getElementById('Moneda').value,
+            minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) };
 
         let totalFiscalActual = 0;
+        document.getElementById('Moneda').addEventListener('change', () => { actualizarProductoSeleccionado(); recalcularTodasLasLineas(); });
+        document.getElementById('TasaCambioDop').addEventListener('input', actualizarTotales);
 
         productoSeleccionado.addEventListener(
             "change",
@@ -872,6 +874,10 @@
                 formatoMoneda.format(total);
 
             actualizarReglaCliente(total);
+            const tasaManual = Number(document.getElementById('TasaCambioDop').value);
+            document.getElementById('equivalente-dop-previo').textContent = document.getElementById('Moneda').value === 'DOP' ? '' :
+                'Estimación de conversión: DOP ' + (total * tasaManual).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+                '. El servidor confirma el redondeo por línea al guardar.';
         }
 
         function actualizarComprobante() {
@@ -902,6 +908,7 @@
         }
 
         function actualizarReglaCliente(total) {
+            total *= Number(document.getElementById('TasaCambioDop').value || 0);
             const codigoComprobante =
                 Number(tipoComprobante.value);
 

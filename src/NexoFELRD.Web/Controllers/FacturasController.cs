@@ -10,6 +10,7 @@ using NexoFELRD.Web.Models;
 using NexoFELRD.Web.Models.ViewModels;
 using NexoFELRD.Web.Services;
 using NexoFELRD.Web.Services.Documentos;
+using NexoFELRD.Web.Services.ComprobantesEspeciales;
 
 namespace NexoFELRD.Web.Controllers;
 
@@ -51,6 +52,9 @@ public class FacturasController : Controller
                 factura.NumeroInterno.Contains(buscar) ||
                 (factura.ENCF != null &&
                  factura.ENCF.Contains(buscar)) ||
+                (factura.RazonSocialComprador != null && factura.RazonSocialComprador.Contains(buscar)) ||
+                (factura.RncComprador != null && factura.RncComprador.Contains(buscar)) ||
+                (factura.IdentificadorExtranjero != null && factura.IdentificadorExtranjero.Contains(buscar)) ||
                 (factura.Cliente != null &&
                  (factura.Cliente.Nombre.Contains(buscar) ||
                   (factura.Cliente.IdentificacionFiscal != null &&
@@ -294,7 +298,7 @@ public class FacturasController : Controller
                     EstadoFactura.Generada);
 
             var tipoValido = facturaAfectada is not null &&
-                ReglasEmisionVenta.EsTipoHabilitado(facturaAfectada.TipoComprobante);
+                ReglasComprobantesEspeciales.PuedeRecibirCredito(facturaAfectada.TipoComprobante);
 
             if (facturaAfectada is null ||
                 !estadoValido ||
@@ -481,7 +485,9 @@ public class FacturasController : Controller
                             grupo.Sum(x => x.Subtotal),
 
                         Itbis =
-                            grupo.Sum(x => x.Itbis)
+                            grupo.Sum(x => x.Itbis),
+                        ItbisRetenido = grupo.Sum(x => x.MontoItbisRetenido),
+                        IsrRetenido = grupo.Sum(x => x.MontoIsrRetenido)
                     })
                     .ToDictionaryAsync(
                         x => x.DetalleId);
@@ -645,6 +651,14 @@ public class FacturasController : Controller
                         continue;
                     }
 
+                    if (entrada?.ReintegrarInventario == true &&
+                        ReglasComprobantesEspeciales.EfectoInventario(facturaAfectada.TipoComprobante) == 0)
+                    {
+                        ModelState.AddModelError(string.Empty,
+                            "El comprobante original no generó existencias; su nota no puede crear movimientos de inventario.");
+                        continue;
+                    }
+
                     var subtotalAcreditado =
                         acreditacion?.Subtotal ?? 0m;
 
@@ -758,6 +772,16 @@ public class FacturasController : Controller
 
                             TasaItbis =
                                 detalleOriginal.TasaItbis,
+
+                            ConceptoRetencion = detalleOriginal.ConceptoRetencion,
+                            TasaIsrRetencion = detalleOriginal.TasaIsrRetencion,
+                            // En E41 se retuvo el 100% del ITBIS. Debe seguir el
+                            // impuesto realmente acreditado, no otro redondeo de cantidades.
+                            MontoItbisRetenido = Math.Min(itbisLinea, Math.Max(0m,
+                                detalleOriginal.MontoItbisRetenido - (acreditacion?.ItbisRetenido ?? 0m))),
+                            MontoIsrRetenido = AjustesComprobanteEspecial.RepartirRetencion(
+                                detalleOriginal.MontoIsrRetenido, acreditacion?.IsrRetenido ?? 0m,
+                                subtotalLinea, detalleOriginal.Subtotal, subtotalDisponible),
 
                             Descuento = 0m,
                             Recargo = 0m,
@@ -984,6 +1008,19 @@ public class FacturasController : Controller
                 notaCredito.Detalles.Add(detalle);
             }
 
+            notaCredito.DatosEspeciales = AjustesComprobanteEspecial.Copiar(
+                facturaAfectada.DatosEspeciales, notaCredito.Total, detallesNota);
+
+            // Una devolución de compras saca bienes; nunca aumenta existencias.
+            if (facturaAfectada.TipoComprobante == TipoComprobante.Compras &&
+                reintegros.GroupBy(x => x.Producto.Id).Any(g => g.Sum(x => x.Cantidad) > g.First().Producto.Existencia))
+            {
+                ModelState.AddModelError(string.Empty, "No hay existencia suficiente para devolver los bienes al proveedor.");
+                await transaccion.RollbackAsync();
+                await CargarFacturaAfectadaNotaCreditoAsync(modelo);
+                return View("CrearNotaCredito", modelo);
+            }
+
             rango.ProximaSecuencia =
                 secuenciaAsignada + 1;
 
@@ -995,12 +1032,14 @@ public class FacturasController : Controller
 
             foreach (var reintegro in reintegros)
             {
+                var direccionMovimiento = -ReglasComprobantesEspeciales.EfectoInventario(
+                    facturaAfectada.TipoComprobante);
                 var existenciaAnterior =
                     reintegro.Producto.Existencia;
 
                 var existenciaResultante =
                     existenciaAnterior +
-                    reintegro.Cantidad;
+                    direccionMovimiento * reintegro.Cantidad;
 
                 reintegro.Producto.Existencia =
                     existenciaResultante;
@@ -1014,10 +1053,9 @@ public class FacturasController : Controller
                         Factura =
                             notaCredito,
 
-                        Tipo =
-                            TipoMovimiento.Entrada,
+                        Tipo = direccionMovimiento > 0 ? TipoMovimiento.Entrada : TipoMovimiento.Salida,
 
-                        Motivo =
+                        Motivo = direccionMovimiento < 0 ? MotivoMovimientoInventario.DevolucionProveedor :
                             codigo ==
                                 CodigoModificacionDgii
                                     .AnulacionTotal
@@ -1039,7 +1077,7 @@ public class FacturasController : Controller
                             DateTime.UtcNow,
 
                         Observacion =
-                            $"Reintegro automático por la nota " +
+                            $"Ajuste automático por la nota " +
                             $"de crédito {encf}, aplicada al " +
                             $"{facturaAfectada.ENCF}.",
 
@@ -1058,6 +1096,9 @@ public class FacturasController : Controller
                     EstadoFactura.Anulada;
             }
 
+            MonedaDocumento.HeredarNota(notaCredito, facturaAfectada,
+                facturaAfectada.Moneda == "DOP" ? [] : await _context.Facturas.AsNoTracking()
+                    .Where(n => n.FacturaAfectadaId == facturaAfectada.Id).ToListAsync());
             _proteccionEmision.Vincular(notaCredito);
             _context.Facturas.Add(
                 notaCredito);
@@ -1268,7 +1309,7 @@ public class FacturasController : Controller
                     EstadoFactura.Generada);
 
             var tipoValido = facturaAfectada is not null &&
-                ReglasEmisionVenta.EsTipoHabilitado(facturaAfectada.TipoComprobante);
+                ReglasComprobantesEspeciales.PuedeRecibirDebito(facturaAfectada.TipoComprobante);
 
             if (facturaAfectada is null ||
                 !estadoValido ||
@@ -1722,6 +1763,9 @@ public class FacturasController : Controller
              * Una nota de débito aumenta el valor fiscal, pero no
              * representa una salida adicional de mercancía.
              */
+            notaDebito.DatosEspeciales = AjustesComprobanteEspecial.Copiar(
+                facturaAfectada.DatosEspeciales, notaDebito.Total, notaDebito.Detalles);
+            MonedaDocumento.HeredarNota(notaDebito, facturaAfectada, []);
             _proteccionEmision.Vincular(notaDebito);
             _context.Facturas.Add(
                 notaDebito);
@@ -1766,14 +1810,18 @@ public class FacturasController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Crear()
+    public async Task<IActionResult> Crear(TipoComprobante? tipoComprobante = null)
     {
+        if (!ModelState.IsValid) return BadRequest();
+        if (tipoComprobante.HasValue && !ReglasEmisionVenta.EsTipoHabilitado(tipoComprobante.Value))
+            return NotFound();
         var modelo = new FacturaCrearViewModel
         {
             TokenOperacion = _proteccionEmision.CrearToken(
                 _userManager.GetUserId(User)!, ProteccionEmision.Venta)
         };
 
+        if (tipoComprobante.HasValue) modelo.TipoComprobante = tipoComprobante.Value;
         await CargarCatalogosAsync(modelo);
 
         return View(modelo);
@@ -1828,6 +1876,14 @@ public class FacturasController : Controller
         }
 
         ValidarCliente(modelo, cliente);
+        RevisionFiscal? revisionFiscal = null;
+        try
+        {
+            revisionFiscal = await HttpContext.RequestServices.GetRequiredService<ServicioRevisionFiscal>()
+                .ValidarAsync(modelo.RevisionFiscalId, modelo.TratamientoParticular, modelo.TipoComprobante,
+                    cliente?.IdentificacionFiscal, null, modelo.FechaEmision, HttpContext.RequestAborted);
+        }
+        catch (InvalidOperationException ex) { ModelState.AddModelError(nameof(modelo.RevisionFiscalId), ex.Message); }
 
         if (!ModelState.IsValid)
         {
@@ -2085,7 +2141,9 @@ public class FacturasController : Controller
             ValidarCompradorPorMonto(
                 modelo,
                 cliente,
-                totalFactura);
+                modelo.Moneda == "DOP" ? totalFactura : lineasPreparadas
+                    .Where(l => l.Detalle.IndicadorFacturacion != 0)
+                    .Sum(l => Redondear(l.Detalle.Subtotal * modelo.TasaCambioDop) + Redondear(l.Detalle.Itbis * modelo.TasaCambioDop)));
 
             if (!ModelState.IsValid)
             {
@@ -2226,6 +2284,13 @@ public class FacturasController : Controller
                     });
             }
 
+            try { MonedaDocumento.Aplicar(factura, modelo.Moneda, modelo.TasaCambioDop); }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(nameof(modelo.TasaCambioDop), ex.Message);
+                await transaccion.RollbackAsync(); await CargarCatalogosAsync(modelo); return View(modelo);
+            }
+            ServicioRevisionFiscal.GuardarInstantanea(factura, revisionFiscal);
             _proteccionEmision.Vincular(factura);
             _context.Facturas.Add(factura);
 
@@ -2260,6 +2325,8 @@ public class FacturasController : Controller
     private void ValidarEncabezado(
         FacturaCrearViewModel modelo)
     {
+        if (MonedaDocumento.Validar(modelo.Moneda, modelo.TasaCambioDop, modelo.ConfirmarMonedaManual) is { } errorMoneda)
+            ModelState.AddModelError(nameof(modelo.TasaCambioDop), errorMoneda);
         if (!Enum.IsDefined(
             typeof(TipoComprobante),
             modelo.TipoComprobante))
@@ -2525,7 +2592,7 @@ public class FacturasController : Controller
             factura.Estado is not (
                 EstadoFactura.Confirmada or
                 EstadoFactura.Generada) ||
-            !ReglasEmisionVenta.EsTipoHabilitado(factura.TipoComprobante))
+            !ReglasComprobantesEspeciales.PuedeRecibirDebito(factura.TipoComprobante))
         {
             return false;
         }
@@ -2606,7 +2673,7 @@ public class FacturasController : Controller
             factura.Estado == EstadoFactura.Confirmada ||
             factura.Estado == EstadoFactura.Generada;
 
-        var tipoValido = ReglasEmisionVenta.EsTipoHabilitado(factura.TipoComprobante);
+        var tipoValido = ReglasComprobantesEspeciales.PuedeRecibirCredito(factura.TipoComprobante);
 
         if (!estadoValido ||
             !tipoValido ||
@@ -2795,6 +2862,8 @@ public class FacturasController : Controller
     private async Task CargarCatalogosAsync(
         FacturaCrearViewModel modelo)
     {
+        modelo.Revisiones = await HttpContext.RequestServices.GetRequiredService<ServicioRevisionFiscal>()
+            .OpcionesAsync(modelo.TipoComprobante);
         var clientes = await _context.Clientes
             .AsNoTracking()
             .Where(cliente => cliente.Activo)

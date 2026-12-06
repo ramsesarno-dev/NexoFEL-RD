@@ -240,6 +240,46 @@ namespace NexoFELRD.Web.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("NexoFELRD.Web.Models.AuditoriaUsuario", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Detalle")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OperadorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OperadorId");
+
+                    b.HasIndex("UsuarioId", "Id");
+
+                    b.ToTable("AuditoriaUsuarios");
+                });
+
             modelBuilder.Entity("NexoFELRD.Web.Models.Cliente", b =>
                 {
                     b.Property<int>("Id")
@@ -283,6 +323,60 @@ namespace NexoFELRD.Web.Migrations
                     b.HasIndex("IdentificacionFiscal");
 
                     b.ToTable("Clientes");
+                });
+
+            modelBuilder.Entity("NexoFELRD.Web.Models.DatosComprobanteEspecial", b =>
+                {
+                    b.Property<int>("FacturaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DeclaracionOperador")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("FechaVencimientoSoporte")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FundamentoFiscal")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("MontoNetoPagar")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MotivoOperacion")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("PaisCodigo")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("ReferenciaSoporte")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("RegistradoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResponsableGasto")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("TotalIsrRetenido")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalItbisRetenido")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("FacturaId");
+
+                    b.ToTable("DatosComprobanteEspecial");
                 });
 
             modelBuilder.Entity("NexoFELRD.Web.Models.Factura", b =>
@@ -332,6 +426,9 @@ namespace NexoFELRD.Web.Migrations
                     b.Property<DateTime?>("FechaVencimientoSecuencia")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("GestionPagos")
+                        .HasColumnType("bit");
+
                     b.Property<string>("HuellaSolicitud")
                         .HasMaxLength(64)
                         .IsUnicode(false)
@@ -352,6 +449,17 @@ namespace NexoFELRD.Web.Migrations
                     b.Property<decimal>("Itbis")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ItbisMoneda")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Moneda")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasDefaultValue("DOP");
 
                     b.Property<decimal>("MontoExento")
                         .HasPrecision(18, 2)
@@ -377,6 +485,10 @@ namespace NexoFELRD.Web.Migrations
                         .HasMaxLength(19)
                         .HasColumnType("nvarchar(19)");
 
+                    b.Property<decimal?>("NoFacturableMoneda")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("NumeroInterno")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -397,6 +509,13 @@ namespace NexoFELRD.Web.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("RevisionFiscalHistorica")
+                        .HasMaxLength(700)
+                        .HasColumnType("nvarchar(700)");
+
+                    b.Property<int?>("RevisionFiscalId")
+                        .HasColumnType("int");
+
                     b.Property<string>("RncComprador")
                         .HasMaxLength(11)
                         .HasColumnType("nvarchar(11)");
@@ -408,6 +527,16 @@ namespace NexoFELRD.Web.Migrations
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("SubtotalMoneda")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TasaCambioDop")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)")
+                        .HasDefaultValue(1m);
 
                     b.Property<string>("TerminoPago")
                         .HasMaxLength(15)
@@ -427,6 +556,10 @@ namespace NexoFELRD.Web.Migrations
                         .HasDefaultValue(1);
 
                     b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TotalMoneda")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -456,6 +589,8 @@ namespace NexoFELRD.Web.Migrations
 
                     b.HasIndex("RangoComprobanteElectronicoId");
 
+                    b.HasIndex("RevisionFiscalId");
+
                     b.ToTable("Facturas", null, t =>
                         {
                             t.HasCheckConstraint("CK_Factura_CodigoModificacionValido", "[CodigoModificacion] IS NULL OR [CodigoModificacion] IN (1, 2, 3, 4, 5)");
@@ -463,6 +598,8 @@ namespace NexoFELRD.Web.Migrations
                             t.HasCheckConstraint("CK_Factura_IndicadorMontoGravadoValido", "[IndicadorMontoGravado] IN (0, 1)");
 
                             t.HasCheckConstraint("CK_Factura_IndicadorNotaCreditoValido", "[IndicadorNotaCreditoMayor30Dias] IS NULL OR [IndicadorNotaCreditoMayor30Dias] IN (0, 1)");
+
+                            t.HasCheckConstraint("CK_Factura_MonedaTasa", "[Moneda] IN ('DOP','USD','EUR') AND [TasaCambioDop] > 0 AND [TasaCambioDop] <= 1000000 AND ([Moneda] <> 'DOP' OR [TasaCambioDop] = 1)");
 
                             t.HasCheckConstraint("CK_Factura_TipoComprobanteValido", "[TipoComprobante] IN (31, 32, 33, 34, 41, 43, 44, 45, 46, 47)");
                         });
@@ -485,6 +622,9 @@ namespace NexoFELRD.Web.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<int?>("ConceptoRetencion")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Descuento")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -505,6 +645,18 @@ namespace NexoFELRD.Web.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal?>("ItbisMoneda")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("MontoIsrRetenido")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("MontoItbisRetenido")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("NombreItem")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -514,6 +666,10 @@ namespace NexoFELRD.Web.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("PrecioUnitario")
+                        .HasPrecision(20, 4)
+                        .HasColumnType("decimal(20,4)");
+
+                    b.Property<decimal?>("PrecioUnitarioMoneda")
                         .HasPrecision(20, 4)
                         .HasColumnType("decimal(20,4)");
 
@@ -527,6 +683,14 @@ namespace NexoFELRD.Web.Migrations
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("SubtotalMoneda")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TasaIsrRetencion")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<decimal>("TasaItbis")
                         .HasPrecision(5, 2)
@@ -639,6 +803,81 @@ namespace NexoFELRD.Web.Migrations
                             t.HasCheckConstraint("CK_MovimientoInventario_MotivoValido", "[Motivo] IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 99)");
 
                             t.HasCheckConstraint("CK_MovimientoInventario_TipoValido", "[Tipo] IN (1, 2, 3, 4)");
+                        });
+                });
+
+            modelBuilder.Entity("NexoFELRD.Web.Models.PagoComprobante", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("AnuladoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("BrutoDop")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("ClaveOperacion")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("FacturaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaPago")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Huella")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal>("IsrRetenidoDop")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ItbisRetenidoDop")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MotivoAnulacion")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<decimal>("NetoDop")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("RegistradoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UsuarioAnulacion")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaveOperacion")
+                        .IsUnique();
+
+                    b.HasIndex("FacturaId");
+
+                    b.ToTable("PagosComprobantes", t =>
+                        {
+                            t.HasCheckConstraint("CK_Pago_Importes", "[BrutoDop] > 0 AND [ItbisRetenidoDop] >= 0 AND [IsrRetenidoDop] >= 0 AND [NetoDop] >= 0 AND [BrutoDop] = [NetoDop] + [ItbisRetenidoDop] + [IsrRetenidoDop]");
                         });
                 });
 
@@ -774,6 +1013,113 @@ namespace NexoFELRD.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NexoFELRD.Web.Models.RevisionFiscal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Fundamento")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("IdentificacionContraparte")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MotivoDecision")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("NombreContraparte")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NombreSoporte")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PaisCodigo")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("ReferenciaSoporte")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("RegistradoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RevisadoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Sha256Soporte")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("SoportePdf")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<decimal?>("TasaIsrAprobada")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("TipoComprobante")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UrlFuente")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("UsuarioRevisor")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UsuarioSolicitante")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("VigenteDesde")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("VigenteHasta")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RevisionesFiscales", t =>
+                        {
+                            t.HasCheckConstraint("CK_Revision_TasaFechas", "([TasaIsrAprobada] IS NULL OR ([TasaIsrAprobada] >= 0 AND [TasaIsrAprobada] <= 100)) AND [VigenteHasta] >= [VigenteDesde] AND [Estado] IN (1,2,3)");
+                        });
+                });
+
+            modelBuilder.Entity("NexoFELRD.Web.Models.SeguridadUsuario", b =>
+                {
+                    b.Property<string>("UsuarioId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("DebeCambiarClave")
+                        .HasColumnType("bit");
+
+                    b.HasKey("UsuarioId");
+
+                    b.ToTable("SeguridadUsuarios");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -825,6 +1171,32 @@ namespace NexoFELRD.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NexoFELRD.Web.Models.AuditoriaUsuario", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("OperadorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NexoFELRD.Web.Models.DatosComprobanteEspecial", b =>
+                {
+                    b.HasOne("NexoFELRD.Web.Models.Factura", "Factura")
+                        .WithOne("DatosEspeciales")
+                        .HasForeignKey("NexoFELRD.Web.Models.DatosComprobanteEspecial", "FacturaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Factura");
+                });
+
             modelBuilder.Entity("NexoFELRD.Web.Models.Factura", b =>
                 {
                     b.HasOne("NexoFELRD.Web.Models.Cliente", "Cliente")
@@ -840,6 +1212,11 @@ namespace NexoFELRD.Web.Migrations
                     b.HasOne("NexoFELRD.Web.Models.RangoComprobanteElectronico", "RangoComprobanteElectronico")
                         .WithMany("Facturas")
                         .HasForeignKey("RangoComprobanteElectronicoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexoFELRD.Web.Models.RevisionFiscal", null)
+                        .WithMany()
+                        .HasForeignKey("RevisionFiscalId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Cliente");
@@ -910,11 +1287,31 @@ namespace NexoFELRD.Web.Migrations
                     b.Navigation("Producto");
                 });
 
+            modelBuilder.Entity("NexoFELRD.Web.Models.PagoComprobante", b =>
+                {
+                    b.HasOne("NexoFELRD.Web.Models.Factura", "Factura")
+                        .WithMany()
+                        .HasForeignKey("FacturaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Factura");
+                });
+
             modelBuilder.Entity("NexoFELRD.Web.Models.RangoComprobanteElectronico", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NexoFELRD.Web.Models.SeguridadUsuario", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithOne()
+                        .HasForeignKey("NexoFELRD.Web.Models.SeguridadUsuario", "UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -926,6 +1323,8 @@ namespace NexoFELRD.Web.Migrations
 
             modelBuilder.Entity("NexoFELRD.Web.Models.Factura", b =>
                 {
+                    b.Navigation("DatosEspeciales");
+
                     b.Navigation("Detalles");
 
                     b.Navigation("DocumentosRelacionados");

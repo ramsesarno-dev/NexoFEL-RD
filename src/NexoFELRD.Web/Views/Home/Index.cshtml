@@ -27,16 +27,15 @@
             Nuevo cliente
         </a>
 
-        <a class="btn btn-outline-primary"
-           asp-controller="Productos"
-           asp-action="Crear">
-            Nuevo producto
-        </a>
+        @if (esAdministrador)
+        {
+            <a class="btn btn-outline-primary" asp-controller="Productos" asp-action="Crear">Nuevo producto</a>
+        }
 
         <a class="btn btn-primary"
-           asp-controller="Facturas"
-           asp-action="Crear">
-            Nueva factura
+           asp-controller="Comprobantes"
+           asp-action="Index">
+            Nuevo comprobante
         </a>
 
         @if (esAdministrador)
@@ -53,7 +52,7 @@
 <div class="row g-3 mb-4">
     <div class="col-xl-5">
         <a class="dashboard-balance-card h-100"
-           asp-controller="Reportes"
+           asp-controller="@(esAdministrador ? "Reportes" : "Facturas")"
            asp-action="Index">
 
             <div>
@@ -78,7 +77,7 @@
                     </strong>
 
                     <span>
-                        Facturas E31/E32/E45
+                    Facturas de venta
                     </span>
                 </div>
 
@@ -141,7 +140,7 @@
                               ? "dashboard-stat-card--danger"
                               : "")
                           h-100"
-                   asp-controller="Inventario"
+                   asp-controller="@(esAdministrador ? "Inventario" : "Productos")"
                    asp-action="Index">
 
                     <span class="dashboard-stat-label">
@@ -470,9 +469,9 @@
 
             <div class="dashboard-panel-footer">
                 <a class="btn btn-outline-primary w-100"
-                   asp-controller="Inventario"
+                   asp-controller="@(esAdministrador ? "Inventario" : "Productos")"
                    asp-action="Index">
-                    Consultar inventario
+                    @(esAdministrador ? "Consultar inventario" : "Consultar catálogo")
                 </a>
             </div>
         </section>
@@ -605,6 +604,8 @@
         </div>
     }
 
+    @if (esAdministrador)
+    {
     <div class="col-md-6 col-xl-4">
         <a class="dashboard-module-card h-100"
            asp-controller="Reportes"
@@ -626,6 +627,7 @@
             <small>Acceder al módulo</small>
         </a>
     </div>
+    }
 </div>
 
 <style>

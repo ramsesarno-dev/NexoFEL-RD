@@ -1,0 +1,7 @@
+@model List<NexoFELRD.Web.Models.Factura>
+@{ ViewData["Title"] = "Pagos y reembolsos"; }
+<div class="page-heading"><div><p class="eyebrow">GESTIÓN FINANCIERA INTERNA</p><h1>Pagos y reembolsos</h1>
+<p>Últimos 200 comprobantes de compras, gastos menores y exterior. Los pagos no consumen otra secuencia ni mueven inventario.</p></div></div>
+<div class="content-card table-responsive"><table class="table"><thead><tr><th>Documento</th><th>Contraparte</th><th>Condición</th><th>Total DOP</th><th></th></tr></thead><tbody>
+@foreach (var f in Model) { <tr><td>@f.ENCF</td><td>@f.RazonSocialComprador</td><td>@f.TipoPago</td><td>@f.Total.ToString("N2")</td><td><a asp-action="Detalle" asp-route-id="@f.Id" class="btn btn-outline-primary">Ver cuenta</a></td></tr> }
+</tbody></table></div>

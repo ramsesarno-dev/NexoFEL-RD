@@ -1,5 +1,6 @@
 @model NexoFELRD.Web.Models.ViewModels.NotaCreditoCrearViewModel
 @using NexoFELRD.Web.Models
+@using NexoFELRD.Web.Services.ComprobantesEspeciales
 @using System.Globalization
 
 @{
@@ -278,8 +279,9 @@
 
             <p class="text-muted mb-0">
                 Indique las cantidades que serán acreditadas.
-                El reintegro de inventario solo debe marcarse
-                cuando el bien haya regresado físicamente.
+                @(factura.TipoComprobante == TipoComprobante.Compras
+                    ? "Marque revertir inventario solo si los bienes se devuelven físicamente al proveedor; se registrará una salida."
+                    : "Marque revertir inventario solo cuando el bien regrese físicamente. Los gastos sin movimiento no crean existencias.")
             </p>
         </div>
 
@@ -298,7 +300,7 @@
                             Cantidad a acreditar
                         </th>
                         <th class="text-center">
-                            Reintegrar
+                            Revertir inventario
                         </th>
                     </tr>
                 </thead>
@@ -363,11 +365,12 @@
                             </td>
 
                             <td class="text-center">
-                                @if (detalle.ControlaInventario)
+                                @if (detalle.ControlaInventario &&
+                                    ReglasComprobantesEspeciales.EfectoInventario(factura.TipoComprobante) != 0)
                                 {
                                     <input asp-for="Detalles[indice].ReintegrarInventario"
                                            class="form-check-input reintegrar-inventario"
-                                           title="El bien regresó físicamente al inventario" />
+                                           title="Revertir el movimiento físico de los bienes de la operación original" />
                                 }
                                 else
                                 {
