@@ -7,9 +7,9 @@ namespace NexoFELRD.IntegrationTests.Infraestructura;
 
 public abstract class PruebaComprobanteEspecial : PruebaConSqlServer
 {
-    protected new static DateTime Hoy => NexoFELRD.Web.Services.ComprobantesEspeciales.ReglasComprobantesEspeciales.Hoy;
-    protected new Task<AngleSharp.Dom.IDocument> ReporteAsync(DateTime? desde = null, DateTime? hasta = null) =>
-        base.ReporteAsync(desde ?? Hoy, hasta ?? Hoy);
+    // override, no new: notas, rangos, formularios y reportes heredados usan
+    // el mismo calendario que el comprobante, incluso si el servidor está en UTC.
+    protected override DateTime Hoy => NexoFELRD.Web.Services.ComprobantesEspeciales.ReglasComprobantesEspeciales.Hoy;
     protected async Task<Dictionary<string, string>> DatosEspecialAsync(TipoComprobante tipo, bool servicio = false)
     {
         var clienteId = 0;

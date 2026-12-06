@@ -1,5 +1,9 @@
 # Pruebas automatizadas de NexoFEL RD
 
+Las pruebas de comprobantes especiales comparten una fecha reemplazable entre formularios,
+notas y reportes. `FechasComprobantesEspecialesTests` comprueba la diferencia de día entre UTC
+y República Dominicana y conserva las fechas explícitas. Consulte `docs/CORRECCION_FECHA_PRUEBAS.md`.
+
 La administración de cuentas añade `UsuariosTests` en ambos proyectos: validación, roles, contraseñas
 temporales, revocación de cookies, cuentas desactivadas, CSRF, registro público cerrado, auditoría,
 formularios obsoletos, concurrencia, migración con datos anteriores y arranque que no recrea cuentas privilegiadas.
